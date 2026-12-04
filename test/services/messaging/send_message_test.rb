@@ -52,6 +52,37 @@ class Messaging::SendMessageTest < ActiveSupport::TestCase
     end
   end
 
+  test "attaches the converted audio, not the browser recording" do
+    converted = Tempfile.new([ "voice", ".ogg" ], binmode: true)
+    converted.write("OggS converted"); converted.rewind
+    upload = Rack::Test::UploadedFile.new(StringIO.new("mp4 opus"), "audio/mp4", original_filename: "voice-1.m4a")
+    Messaging::AudioTranscoder.expects(:call)
+      .with(file: upload, provider: @account.provider, filename: "voice-1.m4a")
+      .returns(Messaging::AudioTranscoder::Output.new(io: converted, filename: "voice-1.ogg", content_type: "audio/ogg"))
+
+    result = Messaging::SendMessage.call(account: @account, to: "+923009999998", type: "audio",
+                                         media: { file: upload, filename: "voice-1.m4a", caption: "ignored" })
+
+    assert result.success?
+    medium = result.data.message_medium
+    assert_equal "audio/ogg", medium.file.blob.content_type
+    assert_equal "voice-1.ogg", medium.filename
+    assert_nil medium.caption
+    assert_equal "OggS converted", medium.file.download
+  end
+
+  test "returns MEDIA_CONVERSION_FAILED and sends nothing when audio can't be converted" do
+    upload = Rack::Test::UploadedFile.new(StringIO.new("junk"), "audio/mp4", original_filename: "voice-1.m4a")
+    Messaging::AudioTranscoder.stubs(:call).raises(Messaging::AudioTranscoder::Error, "Audio conversion failed: bad input")
+
+    assert_no_difference "Message.count" do
+      result = Messaging::SendMessage.call(account: @account, to: "+923009999998", type: "audio",
+                                           media: { file: upload, filename: "voice-1.m4a" })
+      assert result.failure?
+      assert_equal "MEDIA_CONVERSION_FAILED", result.code
+    end
+  end
+
   test "returns OUTSIDE_SERVICE_WINDOW when no conversation exists" do
     result = Messaging::SendMessage.call(account: @account, to: "+19005550001", body: "Hi")
     assert result.failure?
@@ -112,5 +143,37 @@ class Messaging::SendMessageTest < ActiveSupport::TestCase
     )
     assert result.failure?
     assert_equal "INVALID_MESSAGE", result.code
+  end
+
+  test "messenger reply uses the raw PSID and the existing conversation" do
+    @account.update!(channel: :facebook_messenger, provider: :meta_messenger)
+    psid = "24937581926354871"
+    conversation = Conversation.create!(messaging_account: @account, contact_phone_number: psid,
+                                        last_inbound_at: 1.hour.ago)
+
+    assert_no_difference "Conversation.count" do
+      assert_enqueued_with(job: Messaging::SendMessageJob) do
+        result = Messaging::SendMessage.call(account: @account, to: psid, body: "Thanks!")
+        assert result.success?, result.message
+        assert_equal psid, result.data.to_phone_number
+        assert_equal conversation.id, result.data.conversation_id
+      end
+    end
+  end
+
+  test "messenger reply outside the 24h window is refused" do
+    @account.update!(channel: :facebook_messenger, provider: :meta_messenger)
+    Conversation.create!(messaging_account: @account, contact_phone_number: "24937581926354872",
+                         last_inbound_at: 25.hours.ago)
+
+    result = Messaging::SendMessage.call(account: @account, to: "24937581926354872", body: "Hi")
+    assert_equal "OUTSIDE_SERVICE_WINDOW", result.code
+  end
+
+  test "messenger reply with a malformed recipient id is refused" do
+    @account.update!(channel: :facebook_messenger, provider: :meta_messenger)
+
+    result = Messaging::SendMessage.call(account: @account, to: "bad id!", body: "Hi")
+    assert_equal "INVALID_PHONE_NUMBER", result.code
   end
 end

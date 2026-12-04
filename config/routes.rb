@@ -60,7 +60,7 @@ Rails.application.routes.draw do
         resources :messages, only: %i[create],
                              controller: "whatsapp_accounts/messages"
         collection do
-          get  "embedded_signup/config", to: "whatsapp_accounts/embedded_signup#config"
+          get  "embedded_signup/config", to: "whatsapp_accounts/embedded_signup#signup_config"
           post "embedded_signup",        to: "whatsapp_accounts/embedded_signup#create"
         end
       end
@@ -77,6 +77,11 @@ Rails.application.routes.draw do
         end
       end
 
+      # One-click Facebook Login connect (Messenger + Instagram)
+      get  "meta_connect/settings", to: "meta_connect#settings"
+      post "meta_connect/sessions", to: "meta_connect#create_session"
+      post "meta_connect/pages",    to: "meta_connect#connect_pages"
+
       # WA-005: internal management
       resources :api_applications, only: %i[index show create update destroy] do
         resources :tokens, only: %i[create destroy], controller: "api_applications/tokens"
@@ -90,13 +95,16 @@ Rails.application.routes.draw do
       resources :conversations, only: %i[index show update] do
         member do
           patch :assign
+          post  :refresh_profile
           post  :label,   path: "labels/:label_id"
           delete :unlabel, path: "labels/:label_id"
         end
         collection do
           patch :bulk_update
         end
-        resources :messages,          only: %i[create],  controller: "conversations/messages"
+        resources :messages,          only: %i[create],  controller: "conversations/messages" do
+          post :resend, on: :member
+        end
         resources :internal_notes,    only: %i[index create destroy], controller: "conversations/internal_notes"
         resources :scheduled_messages, only: %i[index create destroy]
       end

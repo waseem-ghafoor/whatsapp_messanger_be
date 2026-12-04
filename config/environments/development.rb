@@ -73,4 +73,9 @@ Rails.application.configure do
 
   # Solid Queue on the primary database (AD-5).
   config.active_job.queue_adapter = :solid_queue
+
+  # Allow ngrok tunnels so Meta webhooks and Facebook Login can reach the
+  # local server (Rails blocks unknown Host headers by default in development).
+  config.hosts << ".ngrok-free.dev"
+  config.hosts << ".ngrok-free.app"
 end

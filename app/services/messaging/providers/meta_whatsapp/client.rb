@@ -7,6 +7,7 @@ module Messaging
       class Client
         CONNECT_TIMEOUT = 5
         READ_TIMEOUT    = 10
+        UPLOAD_READ_TIMEOUT = 60
 
         def initialize(credentials)
           @creds = credentials
@@ -31,6 +32,11 @@ module Messaging
 
         def business_account
           get("/#{@creds.business_account_id}")
+        end
+
+        def business_profile_picture_url
+          resp = get("/#{@creds.phone_number_id}/whatsapp_business_profile", fields: "profile_picture_url")
+          Array(resp["data"]).first&.dig("profile_picture_url")
         end
 
         # Fetch metadata (url, mime_type, file_size) for an uploaded media id.
@@ -59,7 +65,24 @@ module Messaging
           raise Messaging::TransientError, "Meta media download connection reset"
         end
 
-        # Send a media message (image, video, document, audio) by URL.
+        # Upload a local file to Meta; returns { "id" => media_id }.
+        def upload_media(io:, filename:, content_type:)
+          uri = URI("#{@base}/#{@creds.phone_number_id}/media")
+          req = Net::HTTP::Post.new(uri)
+          req["Authorization"] = "Bearer #{@creds.access_token}"
+          req["Accept"]        = "application/json"
+          req.set_form(
+            [
+              [ "messaging_product", "whatsapp" ],
+              [ "type", content_type ],
+              [ "file", io, { filename: filename, content_type: content_type } ]
+            ],
+            "multipart/form-data"
+          )
+          perform(uri, req, read_timeout: UPLOAD_READ_TIMEOUT)
+        end
+
+        # Send a media message (image, video, document, audio) by URL or media id.
         def send_media(to:, type:, url: nil, media_id: nil, caption: nil, filename: nil)
           media_payload = {}
           media_payload["id"]   = media_id if media_id
@@ -131,11 +154,11 @@ module Messaging
           perform(uri, req)
         end
 
-        def perform(uri, req)
+        def perform(uri, req, read_timeout: READ_TIMEOUT)
           http = Net::HTTP.new(uri.host, uri.port)
           http.use_ssl     = true
           http.open_timeout = CONNECT_TIMEOUT
-          http.read_timeout = READ_TIMEOUT
+          http.read_timeout = read_timeout
 
           resp = http.request(req)
           parse_response(resp)

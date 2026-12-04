@@ -4,6 +4,7 @@ class ConversationPolicy < ApplicationPolicy
   def create?  = true
   def update?  = owned?
   def destroy? = owned?
+  def refresh_profile? = owned?
 
   class Scope < ApplicationPolicy::Scope
     def resolve

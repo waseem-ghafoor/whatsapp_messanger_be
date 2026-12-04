@@ -1,11 +1,26 @@
 module Messaging
   module Providers
     module MetaInstagram
-      # Parses the Instagram webhook format:
+      # Parses the Instagram webhook format into the shared ParsedMessage struct
+      # that ProcessInboundEvent understands:
       # { "object": "instagram", "entry": [{ "id": "<ig_account_id>", "messaging": [...] }] }
+      #
+      # account_phone_number_id carries the Instagram account ID (stored as
+      # external_number_id on MessagingAccount); from_phone carries the sender's
+      # Instagram-scoped ID (IGSID), which is the recipient id for replies.
       class WebhookParser
-        ParsedMessage = Data.define(:instagram_account_id, :sender_id, :type, :body, :timestamp, :raw_message)
-        ParsedUnknown = Data.define(:reason)
+        ParsedMessage = Messaging::Providers::BaseWebhookParser::ParsedMessage
+        ParsedUnknown = Messaging::Providers::BaseWebhookParser::ParsedUnknown
+
+        ATTACHMENT_TYPES = {
+          "image"     => "image",
+          "video"     => "video",
+          "audio"     => "audio",
+          "file"      => "document",
+          "ig_reel"   => "video",
+          "reel"      => "video",
+          "animated_image_share" => "image"
+        }.freeze
 
         def self.call(payload)
           new(payload).call
@@ -19,16 +34,15 @@ module Messaging
           results = []
 
           Array(@payload["entry"]).each do |entry|
-            ig_account_id = entry["id"]
+            ig_account_id = entry["id"].to_s
 
             Array(entry["messaging"]).each do |event|
               sender_id = event.dig("sender", "id")
-              next unless sender_id
+              msg       = event["message"]
+              next unless sender_id && msg
+              next if msg["is_echo"] || msg["is_deleted"]
 
-              if (msg = event["message"])
-                next if msg["is_echo"]
-                results << parse_message(ig_account_id, sender_id, msg, event["timestamp"])
-              end
+              results << parse_message(ig_account_id, sender_id.to_s, msg, event["timestamp"])
             end
           end
 
@@ -38,26 +52,31 @@ module Messaging
         private
 
         def parse_message(ig_account_id, sender_id, msg, timestamp_ms)
-          type = detect_type(msg)
-          body = msg["text"]
+          type, body, raw = extract_content(msg)
 
           ParsedMessage.new(
-            instagram_account_id: ig_account_id,
-            sender_id:            sender_id,
-            type:                 type,
-            body:                 body,
-            timestamp:            Time.at((timestamp_ms.to_i / 1000.0)).utc,
-            raw_message:          msg
+            account_phone_number_id: ig_account_id,
+            wamid:        msg["mid"],
+            from_phone:   sender_id,
+            type:         type,
+            body:         body,
+            timestamp:    Time.at(timestamp_ms.to_i / 1000.0).utc,
+            contact_name: nil,
+            raw_message:  raw
           )
         end
 
-        def detect_type(msg)
-          return "text"  if msg["text"].present?
-          attachment_type = msg.dig("attachments", 0, "type")
-          return "image" if attachment_type == "image"
-          return "video" if attachment_type == "video"
-          return "audio" if attachment_type == "audio"
-          "unknown"
+        # Returns [type, body, raw] where raw is shaped like the WhatsApp payload
+        # ({ "<type>" => { ... } }) so ProcessInboundEvent can read captions/media.
+        def extract_content(msg)
+          return ["text", msg["text"], msg] if msg["text"].present?
+
+          attachment = Array(msg["attachments"]).first
+          type       = ATTACHMENT_TYPES[attachment&.dig("type")]
+          return ["unsupported", nil, msg] unless type
+
+          media = { "url" => attachment.dig("payload", "url"), "caption" => nil }
+          [type, nil, msg.merge(type => media)]
         end
       end
     end

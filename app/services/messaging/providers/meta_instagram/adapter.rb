@@ -15,6 +15,8 @@ module Messaging
             external_number_id:    ig_data["id"]
           )
 
+          Messaging::SyncAccountAvatarJob.perform_later(account.id)
+
           Messaging::Result.success(
             instagram_account_id: ig_data["id"],
             name:                 ig_data["name"],
@@ -25,26 +27,51 @@ module Messaging
           Messaging::Result.failure(code: "META_API_ERROR", message: e.message)
         end
 
+        def profile_picture_url
+          Client.new(credentials).profile_picture_url
+        end
+
         def send_message(message)
           client = Client.new(credentials)
 
           resp = case message.message_type.to_sym
           when :text
             client.send_text(to: message.to_phone_number, body: message.body)
-          when :image, :video, :audio
+          when :image, :video, :audio, :document
             medium = message.message_medium
-            client.send_media(
-              to:      message.to_phone_number,
-              type:    message.message_type,
-              url:     medium&.url,
-              caption: medium&.caption
-            )
+            if medium&.url.blank? && medium&.file&.attached?
+              # Upload the bytes to Meta: a blob URL on a private/local
+              # BACKEND_URL fails with "(#100) Upload attachment failure".
+              blob = medium.file.blob
+              attachment_id = blob.open do |file|
+                client.upload_attachment(
+                  type:         message.message_type,
+                  io:           file,
+                  filename:     medium.filename.presence || blob.filename.to_s,
+                  content_type: blob.content_type
+                )
+              end
+              client.send_attachment_id(to: message.to_phone_number, type: message.message_type, attachment_id: attachment_id)
+            else
+              client.send_media(
+                to:      message.to_phone_number,
+                type:    message.message_type,
+                url:     medium&.url,
+                caption: medium&.caption
+              )
+            end
           else
             client.send_text(to: message.to_phone_number, body: message.body.to_s)
           end
 
           mid = resp["message_id"]
           Messaging::Result.success(external_id: mid)
+        end
+
+        def fetch_contact_profile(igsid)
+          data = Client.new(credentials).user_profile(igsid)
+          name = data["name"].presence || data["username"].presence
+          { name: name, avatar_url: data["profile_pic"].presence }
         end
 
         def normalize_status(raw_status)

@@ -15,6 +15,8 @@ module Messaging
             phone_number:          phone_data["display_phone_number"]
           )
 
+          Messaging::SyncAccountAvatarJob.perform_later(account.id)
+
           Messaging::Result.success(
             display_phone_number: phone_data["display_phone_number"],
             verified_name:        phone_data["verified_name"],
@@ -23,6 +25,10 @@ module Messaging
         rescue Messaging::Error => e
           account.update!(status: :error, last_error: e.message.truncate(255))
           Messaging::Result.failure(code: "META_API_ERROR", message: e.message)
+        end
+
+        def profile_picture_url
+          Client.new(credentials).business_profile_picture_url
         end
 
         def send_message(message)
@@ -35,6 +41,7 @@ module Messaging
                    medium    = message.message_medium
                    media_url = medium&.url
                    media_id  = medium&.provider_media_id unless media_url
+                   media_id  = upload_attachment(client, medium) if media_url.blank? && media_id.blank? && medium&.file&.attached?
                    client.send_media(
                      to:       message.to_phone_number,
                      type:     message.message_type,
@@ -84,6 +91,22 @@ module Messaging
         end
 
         private
+
+        # A file uploaded from the inbox has no URL Meta can fetch, so push
+        # the bytes to /media first and send by id. The id is stored so a
+        # retry doesn't upload the file twice.
+        def upload_attachment(client, medium)
+          blob = medium.file.blob
+          media_id = blob.open do |file|
+            client.upload_media(
+              io:           file,
+              filename:     medium.filename.presence || blob.filename.to_s,
+              content_type: blob.content_type
+            )
+          end.fetch("id")
+          medium.update!(provider_media_id: media_id, mime_type: medium.mime_type.presence || blob.content_type)
+          media_id
+        end
 
         def credentials_class
           Credentials

@@ -35,6 +35,10 @@ module Messaging
         Messaging::Providers::MetaWhatsapp::WebhookParser
       when "three_sixty_dialog"
         Messaging::Providers::ThreeSixtyDialog::WebhookParser
+      when "meta_messenger"
+        Messaging::Providers::MetaMessenger::WebhookParser
+      when "meta_instagram"
+        Messaging::Providers::MetaInstagram::WebhookParser
       end
     end
 

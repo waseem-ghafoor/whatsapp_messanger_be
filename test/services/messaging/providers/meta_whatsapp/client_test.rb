@@ -25,6 +25,18 @@ class Messaging::Providers::MetaWhatsapp::ClientTest < ActiveSupport::TestCase
     assert_equal "wamid.abc", resp.dig("messages", 0, "id")
   end
 
+  test "upload_media posts the file as multipart to /media" do
+    stub = stub_request(:post, %r{graph.facebook.com/v[\d.]+/12345/media})
+      .with { |req| req.headers["Content-Type"].start_with?("multipart/form-data") }
+      .to_return(status: 200, body: { id: "media-1" }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+
+    resp = @client.upload_media(io: StringIO.new("PNGDATA"), filename: "logo.png", content_type: "image/png")
+
+    assert_equal "media-1", resp["id"]
+    assert_requested stub
+  end
+
   test "returns AuthenticationError on 401" do
     stub_request(:post, /graph.facebook.com.*messages/)
       .to_return(

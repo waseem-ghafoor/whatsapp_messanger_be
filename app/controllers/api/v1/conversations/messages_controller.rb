@@ -71,6 +71,17 @@ module Api
           end
         end
 
+        def resend
+          message = @conversation.messages.find(params[:id])
+          result  = Messaging::RetryMessage.call(message)
+
+          if result.success?
+            render_success(data: { id: message.id, status: message.status }, message: "Message queued for resend.")
+          else
+            render_error(message: result.message, errors: { code: result.code })
+          end
+        end
+
         private
 
         def set_conversation

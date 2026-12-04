@@ -46,6 +46,25 @@ class Conversation < ApplicationRecord
     joins(:labelings).where(labelings: { label_id: label_id })
   }
 
+  # Channels whose webhooks carry only an opaque id; the profile is looked up.
+  PROFILE_LOOKUP_PROVIDERS = %w[meta_messenger meta_instagram].freeze
+  PROFILE_TTL = 24.hours # Meta's profile_pic URLs are signed and expire.
+
+  def contact_avatar_url
+    metadata["contact_avatar_url"]
+  end
+
+  def contact_profile_lookup?
+    PROFILE_LOOKUP_PROVIDERS.include?(messaging_account.provider)
+  end
+
+  def contact_profile_stale?
+    return false unless contact_profile_lookup?
+
+    fetched = metadata["contact_profile_fetched_at"]
+    fetched.blank? || Time.zone.parse(fetched) < PROFILE_TTL.ago
+  end
+
   def owned_by?(org)
     messaging_account.owned_by?(org)
   end

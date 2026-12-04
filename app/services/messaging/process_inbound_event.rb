@@ -65,6 +65,7 @@ module Messaging
       end
 
       update_conversation_meta(conversation, message, @parsed.contact_name)
+      Messaging::FetchContactProfileJob.perform_later(conversation.id) if conversation.contact_profile_stale?
 
       @event.update!(status: :processed, processed_at: Time.current)
 
@@ -136,9 +137,11 @@ module Messaging
         mime_type:         raw_media["mime_type"],
         file_size:         raw_media["file_size"]&.to_i,
         filename:          raw_media["filename"],
-        caption:           raw_media["caption"]
+        caption:           raw_media["caption"],
+        # Messenger / Instagram send a direct CDN URL instead of a media id.
+        url:               raw_media["url"]
       )
-      Messaging::DownloadInboundMediaJob.perform_later(medium.id) if medium.provider_media_id.present?
+      Messaging::DownloadInboundMediaJob.perform_later(medium.id) if medium.provider_media_id.present? || medium.url.present?
     end
 
     def update_conversation_meta(conversation, message, contact_name)

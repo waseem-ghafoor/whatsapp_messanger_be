@@ -5,7 +5,10 @@ module Messaging
     retry_on Messaging::TransientError, Messaging::RateLimitedError,
              wait: :polynomially_longer, attempts: 5
 
-    discard_on Messaging::PermanentError, Messaging::InvalidRecipientError do |job, error|
+    # UnknownProviderError: misconfiguration that a retry won't fix; mark the
+    # message failed so it is visible and resendable instead of stuck pending.
+    discard_on Messaging::PermanentError, Messaging::InvalidRecipientError,
+               Messaging::UnknownProviderError do |job, error|
       message = Message.find_by(id: job.arguments.first)
       message&.apply_status!(:failed, occurred_at: Time.current,
                               error: { code: error.class.name, message: error.message.truncate(255) })

@@ -1,9 +1,11 @@
 class MessagingAccount < ApplicationRecord
   include Owned
+  include AttachmentUrl
 
   encrypts :credentials
 
   belongs_to :user
+  has_one_attached :avatar
   has_many :conversations, dependent: :destroy
   has_many :messages,      dependent: :destroy
 
@@ -30,6 +32,14 @@ class MessagingAccount < ApplicationRecord
 
   def sendable?
     connected? && credentials.present?
+  end
+
+  # The connected account's own profile picture, copied from Meta by
+  # Messaging::SyncAccountAvatarJob.
+  def avatar_url
+    return nil unless avatar.attached?
+
+    rails_blob_url(avatar, host: backend_host)
   end
 
   def as_json(options = {})

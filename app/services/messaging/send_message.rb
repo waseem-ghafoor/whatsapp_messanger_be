@@ -32,15 +32,15 @@ module Messaging
         )
       end
 
-      normalized = Messaging::PhoneNumber.normalize(@to.to_s)
-      unless Messaging::PhoneNumber.valid?(normalized)
+      normalized = normalize_recipient
+      if normalized.nil?
         return Messaging::Result.failure(
           code: "INVALID_PHONE_NUMBER",
-          message: "#{@to.inspect} is not a valid E.164 phone number"
+          message: "#{@to.inspect} is not a valid recipient for this #{@account.channel} account"
         )
       end
 
-      if normalized == @account.phone_number
+      if @account.whatsapp? && normalized == @account.phone_number
         return Messaging::Result.failure(
           code: "INVALID_PHONE_NUMBER",
           message: "Cannot send a message to the account's own phone number"
@@ -89,6 +89,12 @@ module Messaging
         end
       end
 
+      begin
+        transcode_audio!
+      rescue Messaging::AudioTranscoder::Error => e
+        return Messaging::Result.failure(code: "MEDIA_CONVERSION_FAILED", message: e.message)
+      end
+
       conversation = Conversation.find_or_create_by!(
         messaging_account: @account,
         contact_phone_number: normalized
@@ -102,6 +108,34 @@ module Messaging
     end
 
     private
+
+    # WhatsApp recipients are E.164 phone numbers. Other channels (Messenger,
+    # Instagram, Telegram) address contacts by a provider-scoped ID, stored
+    # verbatim as contact_phone_number by the inbound webhook, so it is used as-is.
+    RECIPIENT_ID_RE = /\A[A-Za-z0-9_\-]{1,64}\z/
+
+    def normalize_recipient
+      if @account.whatsapp?
+        normalized = Messaging::PhoneNumber.normalize(@to.to_s)
+        Messaging::PhoneNumber.valid?(normalized) ? normalized : nil
+      else
+        id = @to.to_s.strip
+        id.match?(RECIPIENT_ID_RE) ? id : nil
+      end
+    end
+
+    # Uploaded audio is converted to the format the recipient's app plays;
+    # browsers record voice notes in formats the apps accept but can't play.
+    def transcode_audio!
+      return unless @type == "audio" && @media[:file].present?
+
+      out = Messaging::AudioTranscoder.call(file: @media[:file], provider: @account.provider, filename: @media[:filename])
+      @media = @media.merge(
+        file:     { io: out.io, filename: out.filename, content_type: out.content_type, identify: false },
+        filename: out.filename,
+        caption:  nil
+      )
+    end
 
     def outside_service_window?(conversation)
       return true if conversation.nil?

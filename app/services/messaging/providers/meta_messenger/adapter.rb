@@ -15,10 +15,16 @@ module Messaging
             external_number_id:    page_data["id"]
           )
 
+          Messaging::SyncAccountAvatarJob.perform_later(account.id)
+
           Messaging::Result.success(page_id: page_data["id"], name: page_data["name"])
         rescue Messaging::Error => e
           account.update!(status: :error, last_error: e.message.truncate(255))
           Messaging::Result.failure(code: "META_API_ERROR", message: e.message)
+        end
+
+        def profile_picture_url
+          Client.new(credentials).page_picture_url
         end
 
         def send_message(message)
@@ -29,18 +35,37 @@ module Messaging
             client.send_text(to: message.to_phone_number, body: message.body)
           when :image, :video, :audio, :document
             medium = message.message_medium
-            client.send_media(
-              to:      message.to_phone_number,
-              type:    message.message_type,
-              url:     medium&.url,
-              caption: medium&.caption
-            )
+            if medium&.url.blank? && medium&.file&.attached?
+              blob = medium.file.blob
+              blob.open do |file|
+                client.send_media_file(
+                  to:           message.to_phone_number,
+                  type:         message.message_type,
+                  io:           file,
+                  filename:     medium.filename.presence || blob.filename.to_s,
+                  content_type: blob.content_type
+                )
+              end
+            else
+              client.send_media(
+                to:      message.to_phone_number,
+                type:    message.message_type,
+                url:     medium&.url,
+                caption: medium&.caption
+              )
+            end
           else
             client.send_text(to: message.to_phone_number, body: message.body.to_s)
           end
 
           mid = resp["message_id"]
           Messaging::Result.success(external_id: mid)
+        end
+
+        def fetch_contact_profile(psid)
+          data = Client.new(credentials).user_profile(psid)
+          name = data["name"].presence || [ data["first_name"], data["last_name"] ].compact_blank.join(" ")
+          { name: name.presence, avatar_url: data["profile_pic"].presence }
         end
 
         def normalize_status(raw_status)

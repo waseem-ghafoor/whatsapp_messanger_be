@@ -7,7 +7,7 @@ module Messaging
       ].freeze
 
       def self.call(account)
-        account.as_json(only: FIELDS)
+        account.as_json(only: FIELDS).merge("avatar_url" => account.avatar_url)
       end
 
       def self.collection(accounts)

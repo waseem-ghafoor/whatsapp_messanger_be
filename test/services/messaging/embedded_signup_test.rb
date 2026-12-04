@@ -66,6 +66,43 @@ class Messaging::EmbeddedSignupTest < ActiveSupport::TestCase
     assert account.token_expires_at.present?, "Expected token_expires_at to be set"
   end
 
+  test "creates an account from the popup's user access token" do
+    stub_request(:get, "https://graph.facebook.com/oauth/access_token")
+      .with(query: hash_including(grant_type: "fb_exchange_token", fb_exchange_token: "SHORT_USER_TOKEN"))
+      .to_return(status: 200, body: { access_token: FAKE_TOKEN, expires_in: 5_183_944 }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+
+    result = Messaging::EmbeddedSignup.call(
+      user: @user, organization: @org, access_token: "SHORT_USER_TOKEN",
+      waba_id: FAKE_WABA_ID, phone_number_id: FAKE_PN_ID
+    )
+
+    assert result.success?, "Expected success but got: #{result.message}"
+    assert_equal "connected", result.data.status
+  end
+
+  test "code exchange retries with the frontend redirect_uri on a mismatch" do
+    original = ENV.fetch("FRONTEND_DOMAIN", nil)
+    ENV["FRONTEND_DOMAIN"] = "http://localhost:5173/"
+    mismatch = { error: { message: "Error validating verification code", code: 100, error_subcode: 36_008 } }.to_json
+    stub_request(:get, /graph.facebook.com\/oauth\/access_token.*FAKE_AUTH_CODE/)
+      .to_return(status: 400, body: mismatch, headers: { "Content-Type" => "application/json" })
+    with_uri = stub_request(:get, "https://graph.facebook.com/oauth/access_token")
+      .with(query: hash_including(code: FAKE_CODE, redirect_uri: "http://localhost:5173/"))
+      .to_return(status: 200, body: { access_token: FAKE_TOKEN, expires_in: 5_183_944 }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+
+    result = Messaging::EmbeddedSignup.call(
+      user: @user, organization: @org, code: FAKE_CODE,
+      waba_id: FAKE_WABA_ID, phone_number_id: FAKE_PN_ID
+    )
+
+    assert result.success?, "Expected success but got: #{result.message}"
+    assert_requested with_uri
+  ensure
+    ENV["FRONTEND_DOMAIN"] = original
+  end
+
   test "returns failure when token exchange fails" do
     stub_request(:get, /graph.facebook.com\/oauth\/access_token.*FAKE_AUTH_CODE/)
       .to_return(
@@ -100,5 +137,65 @@ class Messaging::EmbeddedSignupTest < ActiveSupport::TestCase
     )
 
     assert result.success?, "Registration failure should not block account creation"
+  end
+
+  test "discovers waba and phone number ids when the browser could not supply them" do
+    stub_request(:get, /graph.facebook.com.*debug_token/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: {
+        data: { granular_scopes: [ { scope: "whatsapp_business_management", target_ids: [ FAKE_WABA_ID ] } ] }
+      }.to_json)
+    stub_request(:get, /graph.facebook.com.*#{FAKE_WABA_ID}\/phone_numbers/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                 body: { data: [ { id: FAKE_PN_ID } ] }.to_json)
+
+    result = Messaging::EmbeddedSignup.call(
+      user: @user, organization: @org, code: FAKE_CODE, waba_id: "", phone_number_id: ""
+    )
+
+    assert result.success?, "Expected success but got: #{result.message}"
+    assert_equal FAKE_PN_ID,   result.data.external_number_id
+    assert_equal FAKE_WABA_ID, result.data.external_account_id
+  end
+
+  test "fails clearly when no phone number can be found" do
+    stub_request(:get, /graph.facebook.com.*debug_token/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                 body: { data: { granular_scopes: [] } }.to_json)
+
+    result = Messaging::EmbeddedSignup.call(
+      user: @user, organization: @org, code: FAKE_CODE, waba_id: "", phone_number_id: ""
+    )
+
+    assert result.failure?
+    assert_equal "SIGNUP_INCOMPLETE", result.code
+  end
+
+  test "reconnecting the same number refreshes the token instead of failing" do
+    first = Messaging::EmbeddedSignup.call(
+      user: @user, organization: @org, code: FAKE_CODE, waba_id: FAKE_WABA_ID, phone_number_id: FAKE_PN_ID
+    ).data
+    first.update!(status: :error)
+
+    assert_no_difference -> { MessagingAccount.count } do
+      result = Messaging::EmbeddedSignup.call(
+        user: @user, organization: @org, code: FAKE_CODE, waba_id: FAKE_WABA_ID, phone_number_id: FAKE_PN_ID
+      )
+      assert result.success?, result.message
+      assert_equal first.id, result.data.id
+      assert_equal "connected", result.data.status
+    end
+  end
+
+  test "will not take over a number connected by another organization" do
+    Messaging::EmbeddedSignup.call(
+      user: users(:intruder), organization: organizations(:intruder_org),
+      code: FAKE_CODE, waba_id: FAKE_WABA_ID, phone_number_id: FAKE_PN_ID
+    )
+
+    result = Messaging::EmbeddedSignup.call(
+      user: @user, organization: @org, code: FAKE_CODE, waba_id: FAKE_WABA_ID, phone_number_id: FAKE_PN_ID
+    )
+    assert result.failure?
+    assert_equal "PHONE_NUMBER_TAKEN", result.code
   end
 end

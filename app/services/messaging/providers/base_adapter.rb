@@ -33,6 +33,19 @@ module Messaging
         raise NotImplementedError, "#{self.class}#normalize_status is not implemented"
       end
 
+      # Look up a contact's display profile ({ name:, avatar_url: }) by the
+      # channel's contact id. Returns nil for providers that offer no lookup.
+      def fetch_contact_profile(_contact_id)
+        nil
+      end
+
+      # URL of the connected account's own profile picture (Page picture,
+      # Instagram profile photo, WhatsApp business profile photo), or nil.
+      # Read by Messaging::Accounts::SyncAvatarJob after a connection check.
+      def profile_picture_url
+        nil
+      end
+
       # Validate that +attrs+ contains all required credential fields.
       # Raises Messaging::PermanentError if any are missing.
       def validate_credentials(attrs)

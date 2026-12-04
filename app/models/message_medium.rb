@@ -7,7 +7,7 @@ class MessageMedium < ApplicationRecord
   ALLOWED_MIME_TYPES = %w[
     image/jpeg image/png image/webp
     video/mp4
-    audio/ogg audio/mpeg
+    audio/ogg audio/mpeg audio/mp4 audio/aac
     application/pdf
     application/msword
     application/vnd.openxmlformats-officedocument.wordprocessingml.document

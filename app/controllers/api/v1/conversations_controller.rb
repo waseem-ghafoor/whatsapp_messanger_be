@@ -2,10 +2,18 @@ module Api
   module V1
     class ConversationsController < Api::V1::BaseController
       include Rails.application.routes.url_helpers
-      before_action :set_conversation, only: %i[show update assign label unlabel bulk_update]
+      before_action :set_conversation, only: %i[show update assign label unlabel bulk_update refresh_profile]
 
       def index
-        conversations = policy_scope(Conversation).order(last_message_at: :desc)
+        scope         = policy_scope(Conversation)
+        channel_stats = channel_stats_for(scope)
+        conversations = scope.includes(:messaging_account).order(last_message_at: :desc)
+
+        if params[:channel].present?
+          return render_channel_error unless MessagingAccount.channels.key?(params[:channel])
+          conversations = conversations.joins(:messaging_account)
+                                       .where(messaging_accounts: { channel: params[:channel] })
+        end
 
         conversations = conversations.where(status: params[:status]) if params[:status].present?
         conversations = conversations.where(priority: params[:priority]) if params[:priority].present?
@@ -18,18 +26,25 @@ module Api
 
         render_success(
           data: conversations.map { |c| serialize_summary(c) },
-          meta: meta_attributes(conversations)
+          meta: meta_attributes(conversations).merge(channels: channel_stats)
         )
       end
 
       def show
+        # Opening a conversation counts as reading it. update_columns skips
+        # callbacks and leaves updated_at alone, so list ordering is unaffected.
+        @conversation.update_columns(unread_count: 0) if @conversation.unread_count.positive?
+
+        # Page 1 is the newest messages (page 2 the ones before them, ...),
+        # returned oldest-first for display. Paging oldest-first hid every
+        # message past the first page once a conversation outgrew it.
         messages = @conversation.messages
-                                .order(created_at: :asc)
+                                .order(created_at: :desc)
                                 .paginate(page: page, per_page: per_page)
 
         render_success(data: {
           meta:     serialize_meta(@conversation),
-          messages: messages.map { |m| serialize_message(m) }
+          messages: messages.reverse.map { |m| serialize_message(m) }
         })
       end
 
@@ -42,6 +57,13 @@ module Api
         user = params[:user_id].present? ? current_organization.users.find(params[:user_id]) : nil
         @conversation.update!(assigned_user: user)
         render_success(data: serialize_meta(@conversation))
+      end
+
+      # Re-reads the contact's name and photo from the provider on demand.
+      # Profile photo links expire, so the stored one may no longer load.
+      def refresh_profile
+        Messaging::FetchContactProfileJob.perform_now(@conversation.id, force: true)
+        render_success(data: serialize_meta(@conversation.reload))
       end
 
       def label
@@ -75,6 +97,25 @@ module Api
         params.require(:conversation).permit(:status, :priority, :snoozed_until)
       end
 
+      # Per-channel conversation and unread totals, ignoring the channel filter,
+      # so the inbox switcher can show a badge on every channel at once.
+      def channel_stats_for(scope)
+        rows = scope.joins(:messaging_account)
+                    .group("messaging_accounts.channel")
+                    .pluck(Arel.sql("messaging_accounts.channel"),
+                           Arel.sql("COUNT(conversations.id)"),
+                           Arel.sql("COALESCE(SUM(conversations.unread_count), 0)"))
+
+        MessagingAccount.channels.keys.index_with do |channel|
+          _, total, unread = rows.find { |r| r[0] == channel }
+          { conversations: total.to_i, unread: unread.to_i }
+        end
+      end
+
+      def render_channel_error
+        render_error(message: "Unknown channel: #{params[:channel]}", status: :unprocessable_entity)
+      end
+
       def bulk_attrs
         allowed = %i[status assigned_user_id priority]
         params.permit(*allowed).to_h.compact
@@ -85,8 +126,10 @@ module Api
         {
           id:              c.id,
           contact_id:      c.contact_id,
-          contact_name:    c.contact_name,
+          contact_name:    c.contact_name.presence || c.contact_phone_number,
           contact_phone:   c.contact_phone_number,
+          contact_avatar_url: c.contact_avatar_url,
+          channel:         c.messaging_account.channel,
           last_message:    last&.body,
           last_message_at: c.last_message_at,
           unread_count:    c.unread_count,
@@ -102,8 +145,10 @@ module Api
         {
           id:              c.id,
           contact_id:      c.contact_id,
-          contact_name:    c.contact_name,
+          contact_name:    c.contact_name.presence || c.contact_phone_number,
           contact_phone:   c.contact_phone_number,
+          contact_avatar_url: c.contact_avatar_url,
+          channel:         c.messaging_account.channel,
           status:          c.status,
           priority:        c.priority,
           snoozed_until:   c.snoozed_until,
