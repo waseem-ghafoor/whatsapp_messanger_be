@@ -1,0 +1,1215 @@
+openapi: "3.0.3"
+info:
+  title: WhatsApp Messaging API
+  version: "1"
+  description: |
+    Public REST API for the WhatsApp messaging platform. All endpoints require a
+    Bearer token obtained from the internal dashboard unless stated otherwise.
+
+    **Base URL:** `/open_api/v1`
+
+    ## Authentication
+
+    Pass your API token in the `Authorization` header:
+
+    ```
+    Authorization: Bearer <your_token>
+    ```
+
+    ## Scopes
+
+    Each token carries one or more scopes that gate specific endpoints:
+
+    | Scope | Grants access to |
+    |---|---|
+    | `messages:write` | Send messages |
+    | `messages:read` | Read messages |
+    | `conversations:read` | List and read conversations |
+    | `whatsapp_accounts:read` | List WhatsApp accounts |
+    | `webhooks:manage` | Full CRUD on webhooks |
+
+    ## Rate Limiting
+
+    Requests are limited to **120 per minute** per token (or IP if unauthenticated).
+    When the limit is exceeded the API returns `429 Too Many Requests` with error
+    code `RATE_LIMITED`.
+
+    ## Pagination
+
+    Paginated endpoints accept `page` (default: 1) and `per_page` (default: 25,
+    max: 100). The `meta` field in the response carries pagination details.
+
+    ## Error codes
+
+    | Code | HTTP | Meaning |
+    |---|---|---|
+    | `INVALID_TOKEN` | 401 | Token not recognised |
+    | `TOKEN_REVOKED` | 401 | Token has been revoked |
+    | `INSUFFICIENT_SCOPE` | 403 | Token lacks required scope |
+    | `WHATSAPP_ACCOUNT_NOT_FOUND` | 404 | WhatsApp account not found or not owned by this token |
+    | `WHATSAPP_NOT_CONNECTED` | 422 | WhatsApp account is not connected |
+    | `INVALID_PHONE_NUMBER` | 422 | Phone number format is invalid |
+    | `INVALID_MESSAGE` | 422 | Message body is invalid |
+    | `META_API_ERROR` | 422 | Downstream Meta API returned an error |
+    | `MESSAGE_SEND_FAILED` | 422 | Message could not be sent |
+    | `WEBHOOK_NOT_FOUND` | 404 | Webhook not found |
+    | `WEBHOOK_DELIVERY_FAILED` | 422 | Webhook test delivery failed |
+    | `INVALID_WEBHOOK_SIGNATURE` | 400 | Incoming webhook signature is invalid |
+    | `RATE_LIMITED` | 429 | Too many requests |
+    | `NOT_FOUND` | 404 | Resource not found |
+    | `VALIDATION_FAILED` | 422 | Request body failed validation |
+    | `INTERNAL_ERROR` | 500 | Unexpected server error |
+
+servers:
+  - url: /open_api/v1
+    description: Current server
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+
+  schemas:
+    SuccessEnvelope:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Action completed successfully."
+        data:
+          type: object
+
+    PaginatedMeta:
+      type: object
+      properties:
+        current_page:
+          type: integer
+          example: 1
+        per_page:
+          type: integer
+          example: 25
+        total_entries:
+          type: integer
+          example: 42
+        total_pages:
+          type: integer
+          example: 2
+
+    ErrorEnvelope:
+      type: object
+      required: [success, message, error]
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Authentication failed."
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: "INVALID_TOKEN"
+            details:
+              type: object
+              additionalProperties: true
+        errors:
+          type: object
+          additionalProperties: true
+
+    WhatsappAccount:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "My Business Line"
+        phone_number:
+          type: string
+          example: "+15550001234"
+        display_name:
+          type: string
+          example: "ACME Corp"
+          nullable: true
+        channel:
+          type: string
+          example: "whatsapp"
+        provider:
+          type: string
+          example: "meta"
+        status:
+          type: string
+          example: "connected"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 101
+        conversation_id:
+          type: integer
+          example: 50
+          nullable: true
+        messaging_account_id:
+          type: integer
+          example: 1
+          nullable: true
+        external_id:
+          type: string
+          example: "wamid.abc123"
+          nullable: true
+        direction:
+          type: string
+          enum: [inbound, outbound]
+          example: "outbound"
+        message_type:
+          type: string
+          example: "text"
+        status:
+          type: string
+          enum: [queued, sent, delivered, read, failed]
+          example: "sent"
+        from_phone_number:
+          type: string
+          example: "+15550001234"
+          nullable: true
+        to_phone_number:
+          type: string
+          example: "+15559998888"
+          nullable: true
+        body:
+          type: string
+          example: "Hello from the API!"
+          nullable: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+        failed_at:
+          type: string
+          format: date-time
+          nullable: true
+        error_code:
+          type: string
+          nullable: true
+        error_message:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 50
+        messaging_account_id:
+          type: integer
+          example: 1
+        contact_phone_number:
+          type: string
+          example: "+15559998888"
+        contact_name:
+          type: string
+          example: "Jane Doe"
+          nullable: true
+        status:
+          type: string
+          example: "open"
+        unread_count:
+          type: integer
+          example: 3
+        last_message_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_inbound_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Webhook:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 7
+        api_application_id:
+          type: integer
+          example: 3
+        url:
+          type: string
+          format: uri
+          example: "https://example.com/webhooks"
+        events:
+          type: array
+          items:
+            type: string
+          example: ["message.created", "message.status_updated"]
+        status:
+          type: string
+          enum: [active, disabled]
+          example: "active"
+        description:
+          type: string
+          nullable: true
+          example: "Production webhook"
+        consecutive_failures:
+          type: integer
+          example: 0
+        last_delivery_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_success_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_failure_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    WebhookWithSecret:
+      allOf:
+        - $ref: '#/components/schemas/Webhook'
+        - type: object
+          properties:
+            secret:
+              type: string
+              example: "whsec_abc123randomsecret"
+
+    WebhookDelivery:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 42
+        webhook_id:
+          type: integer
+          example: 7
+        event_type:
+          type: string
+          example: "message.received"
+        payload:
+          type: object
+          nullable: true
+          description: The JSON payload that was (or will be) sent to the endpoint.
+        status:
+          type: string
+          enum: [pending, delivered, failed, exhausted]
+          example: "delivered"
+        attempts:
+          type: integer
+          example: 1
+        response_status:
+          type: integer
+          nullable: true
+          example: 200
+        response_body:
+          type: string
+          nullable: true
+          example: "OK"
+        error_message:
+          type: string
+          nullable: true
+          example: null
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        failed_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_attempt_at:
+          type: string
+          format: date-time
+          nullable: true
+        next_retry_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: Page number (default 1)
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+    PerPageParam:
+      name: per_page
+      in: query
+      description: Results per page (default 25, max 100)
+      schema:
+        type: integer
+        default: 25
+        minimum: 1
+        maximum: 100
+
+  responses:
+    Unauthorized:
+      description: Authentication failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            success: false
+            message: "Authentication failed."
+            error:
+              code: "INVALID_TOKEN"
+              details: {}
+            errors: {}
+    Forbidden:
+      description: Insufficient scope
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            success: false
+            message: "Insufficient scope."
+            error:
+              code: "INSUFFICIENT_SCOPE"
+              details: {}
+            errors: {}
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            success: false
+            message: "Resource not found."
+            error:
+              code: "NOT_FOUND"
+              details: {}
+            errors: {}
+    UnprocessableEntity:
+      description: Validation or business logic error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            success: false
+            message: "Too many requests."
+            error:
+              code: "RATE_LIMITED"
+              details: {}
+            errors: {}
+
+paths:
+  /ping:
+    get:
+      summary: Liveness probe
+      description: |
+        Returns a simple pong. No authentication required. Use this to verify
+        the base URL is reachable before obtaining a token.
+      operationId: getPing
+      security: []
+      tags: [Health]
+      responses:
+        "200":
+          description: Server is alive
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          pong:
+                            type: boolean
+                            example: true
+              example:
+                success: true
+                message: "pong"
+                data:
+                  pong: true
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /whatsapp_accounts:
+    get:
+      summary: List WhatsApp accounts
+      description: |
+        Returns the WhatsApp accounts owned by the token's application.
+        Requires scope `whatsapp_accounts:read`.
+      operationId: listWhatsappAccounts
+      tags: [WhatsApp Accounts]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        "200":
+          description: Paginated list of accounts
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/WhatsappAccount'
+                      meta:
+                        $ref: '#/components/schemas/PaginatedMeta'
+              example:
+                success: true
+                message: "Action completed successfully."
+                data:
+                  - id: 1
+                    name: "My Business Line"
+                    phone_number: "+15550001234"
+                    display_name: "ACME Corp"
+                    channel: "whatsapp"
+                    provider: "meta"
+                    status: "connected"
+                    created_at: "2024-01-01T00:00:00Z"
+                    updated_at: "2024-01-01T00:00:00Z"
+                meta:
+                  current_page: 1
+                  per_page: 25
+                  total_entries: 1
+                  total_pages: 1
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /messages:
+    post:
+      summary: Send a message
+      description: |
+        Sends a WhatsApp message from the specified account.
+        Requires scope `messages:write`.
+
+        Pass `client_reference` to make the request idempotent: if a message
+        with the same reference already exists it is returned without sending
+        again (HTTP 200 instead of 201).
+      operationId: createMessage
+      tags: [Messages]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [whatsapp_account_id, to]
+              properties:
+                whatsapp_account_id:
+                  type: integer
+                  description: ID of the WhatsApp account to send from
+                  example: 1
+                to:
+                  type: string
+                  description: Recipient phone number in E.164 format
+                  example: "+15559998888"
+                type:
+                  type: string
+                  description: Message type (default "text")
+                  default: "text"
+                  example: "text"
+                text:
+                  type: object
+                  description: Required when type is "text"
+                  properties:
+                    body:
+                      type: string
+                      example: "Hello from the API!"
+                client_reference:
+                  type: string
+                  description: Caller-supplied idempotency key (max 64 chars)
+                  example: "order-9876"
+            example:
+              whatsapp_account_id: 1
+              to: "+15559998888"
+              type: "text"
+              text:
+                body: "Hello from the API!"
+              client_reference: "order-9876"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Message'
+        "200":
+          description: Idempotent — message already sent with this client_reference
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Message'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          description: WhatsApp account not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                success: false
+                message: "WhatsApp account not found."
+                error:
+                  code: "WHATSAPP_ACCOUNT_NOT_FOUND"
+                  details: {}
+                errors: {}
+        "422":
+          $ref: '#/components/responses/UnprocessableEntity'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /messages/{id}:
+    get:
+      summary: Get a message
+      description: |
+        Retrieves a single message by ID.
+        Requires scope `messages:read`.
+      operationId: getMessage
+      tags: [Messages]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 101
+      responses:
+        "200":
+          description: Message object
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Message'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /conversations:
+    get:
+      summary: List conversations
+      description: |
+        Returns conversations owned by the token's application, ordered by
+        most-recent message first.
+        Requires scope `conversations:read`.
+      operationId: listConversations
+      tags: [Conversations]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        "200":
+          description: Paginated list of conversations
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Conversation'
+                      meta:
+                        $ref: '#/components/schemas/PaginatedMeta'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /conversations/{id}:
+    get:
+      summary: Get a conversation
+      description: |
+        Retrieves a single conversation by ID.
+        Requires scope `conversations:read`.
+      operationId: getConversation
+      tags: [Conversations]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 50
+      responses:
+        "200":
+          description: Conversation object
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Conversation'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /conversations/{conversation_id}/messages:
+    get:
+      summary: List messages in a conversation
+      description: |
+        Returns messages in a conversation, ordered oldest first.
+        Requires scope `messages:read`.
+      operationId: listConversationMessages
+      tags: [Conversations]
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 50
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        "200":
+          description: Paginated list of messages
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Message'
+                      meta:
+                        $ref: '#/components/schemas/PaginatedMeta'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /webhooks:
+    get:
+      summary: List webhooks
+      description: |
+        Returns webhooks for the token's application.
+        Requires scope `webhooks:manage`.
+      operationId: listWebhooks
+      tags: [Webhooks]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        "200":
+          description: Paginated list of webhooks
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Webhook'
+                      meta:
+                        $ref: '#/components/schemas/PaginatedMeta'
+              example:
+                success: true
+                message: "Action completed successfully."
+                data:
+                  - id: 7
+                    api_application_id: 3
+                    url: "https://example.com/webhooks"
+                    events: ["message.created", "message.status_updated"]
+                    status: "active"
+                    description: "Production webhook"
+                    consecutive_failures: 0
+                    last_delivery_at: null
+                    last_success_at: null
+                    last_failure_at: null
+                    created_at: "2024-01-01T00:00:00Z"
+                    updated_at: "2024-01-01T00:00:00Z"
+                meta:
+                  current_page: 1
+                  per_page: 25
+                  total_entries: 1
+                  total_pages: 1
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+    post:
+      summary: Create a webhook
+      description: |
+        Creates a new webhook. The `secret` is returned **once** at creation
+        time and cannot be retrieved later. Store it securely and use it to
+        verify incoming deliveries via the `X-Webhook-Signature` header.
+        Requires scope `webhooks:manage`.
+      operationId: createWebhook
+      tags: [Webhooks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, events]
+              properties:
+                url:
+                  type: string
+                  format: uri
+                  example: "https://example.com/webhooks"
+                events:
+                  type: array
+                  items:
+                    type: string
+                  example: ["message.created", "message.status_updated"]
+                description:
+                  type: string
+                  example: "Production webhook"
+            example:
+              url: "https://example.com/webhooks"
+              events: ["message.created"]
+              description: "Production webhook"
+      responses:
+        "201":
+          description: Webhook created (secret included once)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/WebhookWithSecret'
+              example:
+                success: true
+                message: "Webhook created. The secret will not be shown again."
+                data:
+                  id: 7
+                  api_application_id: 3
+                  url: "https://example.com/webhooks"
+                  events: ["message.created"]
+                  status: "active"
+                  description: "Production webhook"
+                  consecutive_failures: 0
+                  last_delivery_at: null
+                  last_success_at: null
+                  last_failure_at: null
+                  created_at: "2024-01-01T00:00:00Z"
+                  updated_at: "2024-01-01T00:00:00Z"
+                  secret: "whsec_abc123randomsecret"
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/UnprocessableEntity'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /webhooks/{id}:
+    get:
+      summary: Get a webhook
+      description: Requires scope `webhooks:manage`.
+      operationId: getWebhook
+      tags: [Webhooks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 7
+      responses:
+        "200":
+          description: Webhook object
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Webhook'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+    patch:
+      summary: Update a webhook
+      description: Requires scope `webhooks:manage`.
+      operationId: updateWebhook
+      tags: [Webhooks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 7
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url:
+                  type: string
+                  format: uri
+                  example: "https://example.com/webhooks/v2"
+                events:
+                  type: array
+                  items:
+                    type: string
+                  example: ["message.created", "message.status_updated"]
+                description:
+                  type: string
+                  example: "Updated description"
+            example:
+              url: "https://example.com/webhooks/v2"
+              events: ["message.created", "message.status_updated"]
+      responses:
+        "200":
+          description: Updated webhook
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Webhook'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/UnprocessableEntity'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+    delete:
+      summary: Delete a webhook
+      description: Requires scope `webhooks:manage`.
+      operationId: deleteWebhook
+      tags: [Webhooks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 7
+      responses:
+        "200":
+          description: Webhook deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                message: "Webhook deleted."
+                data: {}
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /webhooks/{id}/test:
+    post:
+      summary: Send a test delivery
+      description: |
+        Enqueues a test delivery to the webhook URL. The delivery is processed
+        asynchronously; the response includes a `delivery_id` you can use to
+        check the result via the internal dashboard.
+        Requires scope `webhooks:manage`.
+      operationId: testWebhook
+      tags: [Webhooks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 7
+      responses:
+        "200":
+          description: Test delivery enqueued
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          delivery_id:
+                            type: integer
+                            example: 99
+              example:
+                success: true
+                message: "Test delivery enqueued."
+                data:
+                  delivery_id: 99
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /webhooks/{id}/deliveries:
+    get:
+      summary: List webhook deliveries
+      description: |
+        Returns a paginated list of delivery attempts for the given webhook.
+        Each entry includes the payload sent, the response received, and any
+        error details. Requires scope `webhooks:manage`.
+      operationId: listWebhookDeliveries
+      tags: [Webhooks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 7
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        "200":
+          description: Paginated list of deliveries
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/WebhookDelivery'
+                      meta:
+                        $ref: '#/components/schemas/PaginatedMeta'
+              example:
+                success: true
+                message: "Action completed successfully."
+                data:
+                  - id: 42
+                    webhook_id: 7
+                    event_type: "message.received"
+                    payload: { event: "message.received", data: {} }
+                    status: "delivered"
+                    attempts: 1
+                    response_status: 200
+                    response_body: "OK"
+                    error_message: null
+                    delivered_at: "2024-01-15T10:30:00Z"
+                    failed_at: null
+                    last_attempt_at: "2024-01-15T10:30:00Z"
+                    next_retry_at: null
+                    created_at: "2024-01-15T10:29:58Z"
+                meta:
+                  current_page: 1
+                  per_page: 25
+                  total_entries: 1
+                  total_pages: 1
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+  /webhooks/{webhook_id}/deliveries/{delivery_id}/resend:
+    post:
+      summary: Resend a webhook delivery
+      description: |
+        Re-enqueues a delivery using the same event payload. Useful for retrying
+        deliveries that failed or were exhausted. A new delivery record is created;
+        the original is unchanged. Requires scope `webhooks:manage`.
+      operationId: resendWebhookDelivery
+      tags: [Webhooks]
+      parameters:
+        - name: webhook_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 7
+        - name: delivery_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 42
+      responses:
+        "200":
+          description: Delivery re-enqueued
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          delivery_id:
+                            type: integer
+                            example: 99
+              example:
+                success: true
+                message: "Delivery re-enqueued."
+                data:
+                  delivery_id: 99
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+tags:
+  - name: Health
+    description: Liveness and readiness probes
+  - name: WhatsApp Accounts
+    description: List the WhatsApp accounts available to this token
+  - name: Messages
+    description: Send and retrieve messages
+  - name: Conversations
+    description: Browse conversations and their messages
+  - name: Webhooks
+    description: Manage webhook endpoints and trigger test deliveries

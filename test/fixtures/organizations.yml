@@ -1,0 +1,11 @@
+owner_org:
+  id: "A0000000-0000-0000-0000-000000000001"
+  name: "Personal — Owner User"
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
+
+intruder_org:
+  id: "A0000000-0000-0000-0000-000000000002"
+  name: "Personal — Intruder User"
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00

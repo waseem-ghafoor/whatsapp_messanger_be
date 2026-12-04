@@ -1,0 +1,8 @@
+pending_delivery:
+  id: "90000000-0000-0000-0000-000000000001"
+  webhook_event_id: "80000000-0000-0000-0000-000000000001"
+  api_webhook_id: "70000000-0000-0000-0000-000000000001"
+  status: pending
+  attempts: 0
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00

@@ -1,0 +1,185 @@
+require "net/http"
+require "json"
+
+module Messaging
+  module Providers
+    module MetaWhatsapp
+      class Client
+        CONNECT_TIMEOUT = 5
+        READ_TIMEOUT    = 10
+
+        def initialize(credentials)
+          @creds = credentials
+          @base  = URI("https://graph.facebook.com/#{api_version}")
+        end
+
+        def send_text(to:, body:)
+          payload = {
+            messaging_product: "whatsapp",
+            recipient_type:    "individual",
+            to:                to,
+            type:              "text",
+            text:              { preview_url: false, body: body }
+          }
+          post("/#{@creds.phone_number_id}/messages", payload)
+        end
+
+        def phone_number
+          get("/#{@creds.phone_number_id}",
+              fields: "verified_name,display_phone_number,quality_rating")
+        end
+
+        def business_account
+          get("/#{@creds.business_account_id}")
+        end
+
+        # Fetch metadata (url, mime_type, file_size) for an uploaded media id.
+        def fetch_media_metadata(media_id)
+          get("/#{media_id}", fields: "url,mime_type,sha256,file_size,messaging_product")
+        end
+
+        # Download raw bytes from a Meta media URL (requires auth header).
+        def download_media_bytes(url)
+          uri = URI(url)
+          req = Net::HTTP::Get.new(uri)
+          req["Authorization"] = "Bearer #{@creds.access_token}"
+
+          http = Net::HTTP.new(uri.host, uri.port)
+          http.use_ssl      = true
+          http.open_timeout = CONNECT_TIMEOUT
+          http.read_timeout = READ_TIMEOUT
+
+          resp = http.request(req)
+          raise Messaging::TransientError, "Media download failed: HTTP #{resp.code}" unless resp.is_a?(Net::HTTPSuccess)
+
+          resp.body
+        rescue Net::OpenTimeout, Net::ReadTimeout
+          raise Messaging::TransientError, "Meta media download timed out"
+        rescue EOFError, Errno::ECONNRESET
+          raise Messaging::TransientError, "Meta media download connection reset"
+        end
+
+        # Send a media message (image, video, document, audio) by URL.
+        def send_media(to:, type:, url: nil, media_id: nil, caption: nil, filename: nil)
+          media_payload = {}
+          media_payload["id"]   = media_id if media_id
+          media_payload["link"] = url       if url && !media_id
+          media_payload["caption"]  = caption  if caption.present?
+          media_payload["filename"] = filename if filename.present? && type.to_s == "document"
+
+          payload = {
+            messaging_product: "whatsapp",
+            recipient_type:    "individual",
+            to:                to,
+            type:              type.to_s,
+            type.to_s =>       media_payload
+          }
+          post("/#{@creds.phone_number_id}/messages", payload)
+        end
+
+        # Send a template message.
+        def send_template(to:, name:, language:, components: [])
+          payload = {
+            messaging_product: "whatsapp",
+            recipient_type:    "individual",
+            to:                to,
+            type:              "template",
+            template:          {
+              name:       name,
+              language:   { code: language },
+              components: components
+            }
+          }
+          post("/#{@creds.phone_number_id}/messages", payload)
+        end
+
+        # Send an interactive message (buttons or list).
+        def send_interactive(to:, interactive:)
+          payload = {
+            messaging_product: "whatsapp",
+            recipient_type:    "individual",
+            to:                to,
+            type:              "interactive",
+            interactive:       interactive
+          }
+          post("/#{@creds.phone_number_id}/messages", payload)
+        end
+
+        private
+
+        def api_version
+          ENV.fetch("META_GRAPH_API_VERSION")
+        end
+
+        def get(path, query_params = {})
+          uri = URI("#{@base}#{path}")
+          uri.query = URI.encode_www_form(query_params) if query_params.any?
+
+          req = Net::HTTP::Get.new(uri)
+          req["Authorization"] = "Bearer #{@creds.access_token}"
+          req["Accept"]        = "application/json"
+          perform(uri, req)
+        end
+
+        def post(path, body)
+          uri = URI("#{@base}#{path}")
+          req = Net::HTTP::Post.new(uri)
+          req["Authorization"] = "Bearer #{@creds.access_token}"
+          req["Content-Type"]  = "application/json"
+          req["Accept"]        = "application/json"
+          req.body = body.to_json
+          perform(uri, req)
+        end
+
+        def perform(uri, req)
+          http = Net::HTTP.new(uri.host, uri.port)
+          http.use_ssl     = true
+          http.open_timeout = CONNECT_TIMEOUT
+          http.read_timeout = READ_TIMEOUT
+
+          resp = http.request(req)
+          parse_response(resp)
+        rescue Net::OpenTimeout, Net::ReadTimeout
+          raise Messaging::TransientError, "Meta API timed out"
+        rescue EOFError, Errno::ECONNRESET
+          raise Messaging::TransientError, "Meta API connection reset"
+        end
+
+        def parse_response(resp)
+          body = begin
+            JSON.parse(resp.body)
+          rescue JSON::ParserError
+            raise Messaging::TransientError, "Meta API returned malformed JSON (HTTP #{resp.code})"
+          end
+
+          return body if resp.is_a?(Net::HTTPSuccess)
+
+          raise_error_from(body, resp.code)
+        end
+
+        def raise_error_from(body, http_code)
+          err   = body.dig("error") || {}
+          code  = err["code"].to_i
+          sub   = err["error_subcode"].to_i
+          msg   = err["message"].to_s
+          trace = err["fbtrace_id"].to_s
+
+          detail = "#{msg} (fbtrace_id: #{trace})"
+
+          case
+          when http_code.to_i == 401 || code == 190
+            raise Messaging::AuthenticationError, detail
+          when code == 131_026 || code == 131_047 || msg.include?("Invalid parameter")
+            raise Messaging::InvalidRecipientError, detail
+          when code == 4 || code == 80_007 || code == 613
+            raise Messaging::RateLimitedError, detail
+          when http_code.to_i >= 500
+            raise Messaging::TransientError, detail
+          else
+            raise Messaging::PermanentError, detail
+          end
+        end
+      end
+    end
+  end
+end

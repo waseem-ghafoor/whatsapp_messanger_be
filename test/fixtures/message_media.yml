@@ -1,0 +1,1 @@
+# No default fixtures — tests create their own MessageMedium records.

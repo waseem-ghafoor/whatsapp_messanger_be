@@ -1,0 +1,46 @@
+owner_conversation:
+  id: "20000000-0000-0000-0000-000000000001"
+  messaging_account_id: "10000000-0000-0000-0000-000000000001"
+  contact_phone_number: "+923009999999"
+  contact_name: "Test Contact"
+  status: open
+  unread_count: 1
+  last_inbound_at: <%= 1.hour.ago %>
+  metadata: {}
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
+
+platform_api_conversation:
+  id: "20000000-0000-0000-0000-000000000004"
+  messaging_account_id: "10000000-0000-0000-0000-000000000001"
+  contact_phone_number: "+923009000002"
+  contact_name: "Platform User"
+  status: open
+  unread_count: 1
+  last_inbound_at: <%= 1.hour.ago %>
+  metadata: {}
+  created_at: <%= 2.hours.ago %>
+  updated_at: <%= 1.hour.ago %>
+
+active_conversation:
+  id: "20000000-0000-0000-0000-000000000003"
+  messaging_account_id: "10000000-0000-0000-0000-000000000001"
+  contact_phone_number: "+923009999998"
+  contact_name: "Active Contact"
+  status: open
+  unread_count: 1
+  last_inbound_at: <%= 1.hour.ago %>
+  metadata: {}
+  created_at: <%= 2.hours.ago %>
+  updated_at: <%= 1.hour.ago %>
+
+intruder_conversation:
+  id: "20000000-0000-0000-0000-000000000002"
+  messaging_account_id: "10000000-0000-0000-0000-000000000002"
+  contact_phone_number: "+923008888888"
+  contact_name: "Intruder Contact"
+  status: open
+  unread_count: 0
+  metadata: {}
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00

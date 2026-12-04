@@ -1,0 +1,12 @@
+{
+  "ignored_warnings": [
+    {
+      "fingerprint": "120607b25782d5161df768caeac36e5c89ab305f5fc88983aa4db550483e0946",
+      "note": "WA-008: Net::HTTP connection in DeliverJob. The host/port come from webhook.url which has been validated by Webhooks::UrlValidator (SSRF guard with private-range rejection) before this line is reached. The connection IP is pinned to safe_addresses from the validator, preventing DNS rebinding."
+    },
+    {
+      "fingerprint": "d84924377155b41e094acae7404ec2e521629d86f97b0ff628e3d1b263f8101c",
+      "note": "Pre-existing: Rails 8.0.5.2 EOL — upgrade tracked separately."
+    }
+  ]
+}

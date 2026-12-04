@@ -1,0 +1,55 @@
+<%# PromptInvoice's own account emails (sign-up confirmation, password reset).
+    Tables and inline styles only, since that's what every mail client renders; the
+    logo is HTML rather than an image so it shows even with images blocked. %>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title><%= message.subject %></title>
+  </head>
+  <body style="margin:0;padding:0;background:#f1f4f9;-webkit-text-size-adjust:100%;">
+    <% if @preheader.present? %>
+      <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;"><%= @preheader %></div>
+    <% end %>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f4f9;">
+      <tr>
+        <td align="center" style="padding:40px 12px;">
+          <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
+            <tr>
+              <td align="center" style="padding:0 0 24px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td width="36" height="36" align="center" valign="middle" style="width:36px;height:36px;background:#0B1F45;border-radius:9px;font-family:Arial,Helvetica,sans-serif;font-size:19px;font-weight:bold;color:#ffffff;line-height:36px;">P</td>
+                    <td style="padding-left:10px;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#0B1F45;">Prompt<span style="color:#3b82f6;">Invoice</span></td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td height="4" style="height:4px;line-height:4px;font-size:0;background:#2563eb;background-image:linear-gradient(90deg,#2563eb,#12C2A4);">&nbsp;</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:40px 40px 36px;font-family:Arial,Helvetica,sans-serif;color:#334155;font-size:15px;line-height:1.65;">
+                      <%= yield %>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:24px 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.7;color:#94a3b8;text-align:center;">
+                <%= @footer_note || "You're receiving this email because of an action on your PromptInvoice account." %><br>
+                &copy; <%= Time.current.year %> PromptInvoice. All rights reserved.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+owner_account:
+  id: "10000000-0000-0000-0000-000000000001"
+  user_id: "00000000-0000-0000-0000-000000000001"
+  organization_id: "A0000000-0000-0000-0000-000000000001"
+  channel: whatsapp
+  provider: meta_whatsapp
+  name: "Owner's WhatsApp"
+  phone_number: "+923001111111"
+  display_name: "Owner Business"
+  external_number_id: "111111111111111"
+  external_account_id: "222222222222222"
+  external_app_id: "333333333333333"
+  credentials: "encryptedblob"
+  status: connected
+  webhook_status: verified
+  settings: {}
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
+
+intruder_account:
+  id: "10000000-0000-0000-0000-000000000002"
+  user_id: "00000000-0000-0000-0000-000000000002"
+  organization_id: "A0000000-0000-0000-0000-000000000002"
+  channel: whatsapp
+  provider: meta_whatsapp
+  name: "Intruder's WhatsApp"
+  phone_number: "+923002222222"
+  external_number_id: "444444444444444"
+  external_account_id: "555555555555555"
+  external_app_id: "666666666666666"
+  credentials: "encryptedblob2"
+  status: connected
+  webhook_status: unverified
+  settings: {}
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00

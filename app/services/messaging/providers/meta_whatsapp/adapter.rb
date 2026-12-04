@@ -1,0 +1,94 @@
+module Messaging
+  module Providers
+    module MetaWhatsapp
+      class Adapter < Messaging::Providers::BaseAdapter
+        def connection_check
+          client = Client.new(credentials)
+
+          phone_data = client.phone_number
+          waba_data  = client.business_account
+
+          account.update!(
+            status:                :connected,
+            connection_checked_at: Time.current,
+            display_name:          phone_data["verified_name"],
+            phone_number:          phone_data["display_phone_number"]
+          )
+
+          Messaging::Result.success(
+            display_phone_number: phone_data["display_phone_number"],
+            verified_name:        phone_data["verified_name"],
+            quality_rating:       phone_data["quality_rating"]
+          )
+        rescue Messaging::Error => e
+          account.update!(status: :error, last_error: e.message.truncate(255))
+          Messaging::Result.failure(code: "META_API_ERROR", message: e.message)
+        end
+
+        def send_message(message)
+          client = Client.new(credentials)
+
+          resp = case message.message_type.to_sym
+          when :text
+                   client.send_text(to: message.to_phone_number, body: message.body)
+          when :image, :video, :document, :audio
+                   medium    = message.message_medium
+                   media_url = medium&.url
+                   media_id  = medium&.provider_media_id unless media_url
+                   client.send_media(
+                     to:       message.to_phone_number,
+                     type:     message.message_type,
+                     url:      media_url,
+                     media_id: media_id,
+                     caption:  medium&.caption,
+                     filename: medium&.filename
+                   )
+          when :template
+                   tpl = message.payload.fetch("template", {})
+                   client.send_template(
+                     to:         message.to_phone_number,
+                     name:       tpl["name"],
+                     language:   tpl["language"],
+                     components: tpl["components"] || []
+                   )
+          when :interactive
+                   client.send_interactive(
+                     to:          message.to_phone_number,
+                     interactive: message.payload.fetch("interactive", {})
+                   )
+          else
+                   client.send_text(to: message.to_phone_number, body: message.body.to_s)
+          end
+
+          wamid = resp.dig("messages", 0, "id")
+          Messaging::Result.success(external_id: wamid)
+        end
+
+        def normalize_status(raw_status)
+          raw_status.to_s
+        end
+
+        # Fetch media metadata from Meta (returns {url:, mime_type:, file_size:}).
+        def fetch_media(media_id)
+          data = Client.new(credentials).fetch_media_metadata(media_id)
+          { url: data["url"], mime_type: data["mime_type"], file_size: data["file_size"].to_i }
+        rescue Messaging::Error
+          {}
+        end
+
+        # Download raw bytes from a Meta media URL.
+        def download_media(url)
+          Client.new(credentials).download_media_bytes(url)
+        rescue Messaging::Error
+          nil
+        end
+
+        private
+
+        def credentials_class
+          Credentials
+        end
+      end
+    end
+  end
+end

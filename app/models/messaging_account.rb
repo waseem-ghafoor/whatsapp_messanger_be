@@ -1,0 +1,38 @@
+class MessagingAccount < ApplicationRecord
+  include Owned
+
+  encrypts :credentials
+
+  belongs_to :user
+  has_many :conversations, dependent: :destroy
+  has_many :messages,      dependent: :destroy
+
+  enum :channel,         { whatsapp: "whatsapp", telegram: "telegram",
+                           facebook_messenger: "facebook_messenger", instagram: "instagram" }
+  enum :provider,        { meta_whatsapp: "meta_whatsapp", three_sixty_dialog: "three_sixty_dialog",
+                           telegram_bot: "telegram_bot",
+                           meta_messenger: "meta_messenger", meta_instagram: "meta_instagram" }
+  enum :status,          { pending: "pending", connected: "connected", disconnected: "disconnected", error: "error" }
+  enum :webhook_status,  { unverified: "unverified", verified: "verified", failing: "failing" }
+
+  validates :name,     presence: true
+  validates :provider, presence: true
+  validates :channel,  presence: true
+
+  scope :whatsapp,            -> { where(channel: "whatsapp") }
+  scope :telegram,            -> { where(channel: "telegram") }
+  scope :facebook_messenger,  -> { where(channel: "facebook_messenger") }
+  scope :instagram,           -> { where(channel: "instagram") }
+
+  def adapter
+    Messaging::Registry.for(provider).tap { |a| a.account = self }
+  end
+
+  def sendable?
+    connected? && credentials.present?
+  end
+
+  def as_json(options = {})
+    super(options.merge(except: %w[credentials]))
+  end
+end

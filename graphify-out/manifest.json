@@ -1,0 +1,1010 @@
+{
+  ".github/dependabot.yml": {
+    "mtime": 1794556431.0335386,
+    "seen": 1795766467.9760246,
+    "ast_hash": "2058a43290cd86dbeeef21ed7de5d1df",
+    "semantic_hash": ""
+  },
+  ".github/workflows/ci.yml": {
+    "mtime": 1794556431.0315385,
+    "seen": 1795766467.976036,
+    "ast_hash": "7fffcaf006bc4c78686892b63878094b",
+    "semantic_hash": ""
+  },
+  ".rubocop.yml": {
+    "mtime": 1794556431.0275385,
+    "seen": 1795766467.976042,
+    "ast_hash": "178a89a69281be0cc6eac84595703252",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/auth/google_controller.rb": {
+    "mtime": 1794559015.9822907,
+    "seen": 1795766467.976047,
+    "ast_hash": "7aeb694484b5b8a0530d2b4a83087f4a",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/base_controller.rb": {
+    "mtime": 1794558995.2361033,
+    "seen": 1795766467.9760523,
+    "ast_hash": "a9382e817e0e6727a219885f08c8a641",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/email_confirmations_controller.rb": {
+    "mtime": 1794558995.2431035,
+    "seen": 1795766467.976057,
+    "ast_hash": "e0fe2f998d8386b6efaaa4785904f1c4",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/password_resets_controller.rb": {
+    "mtime": 1794558995.2451034,
+    "seen": 1795766467.9760623,
+    "ast_hash": "3c712b818a877a5aa592767477de5108",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/registrations_controller.rb": {
+    "mtime": 1794558995.2381034,
+    "seen": 1795766467.976067,
+    "ast_hash": "77a137708479e538d2778a0f52eed129",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/sessions_controller.rb": {
+    "mtime": 1794558995.2401035,
+    "seen": 1795766467.976072,
+    "ast_hash": "1ff8ba8490b5a39759a989588e86127c",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/users_controller.rb": {
+    "mtime": 1794559019.8693256,
+    "seen": 1795766467.976077,
+    "ast_hash": "8bd6e151f5d77db9908e786a344c010b",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/whatsapp_accounts/messages_controller.rb": {
+    "mtime": 1795766812.5131955,
+    "seen": 1795767597.186575,
+    "ast_hash": "c2ba7fa3691eaf620ae5ae4de79a4b58",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/whatsapp_accounts_controller.rb": {
+    "mtime": 1795766433.9672992,
+    "seen": 1795766467.9760873,
+    "ast_hash": "9c497a1a4ae8f7b0c4619ba30ebc1dd0",
+    "semantic_hash": ""
+  },
+  "app/controllers/application_controller.rb": {
+    "mtime": 1794556430.9715393,
+    "seen": 1795766467.9760923,
+    "ast_hash": "273d6207ca8e271b99a64e3075f09ede",
+    "semantic_hash": ""
+  },
+  "app/controllers/concerns/recaptcha_guard.rb": {
+    "mtime": 1794558945.3186455,
+    "seen": 1795766467.9760973,
+    "ast_hash": "8e81329b391d8ed58116231b7faa4e3c",
+    "semantic_hash": ""
+  },
+  "app/controllers/open_api/v1/base_controller.rb": {
+    "mtime": 1795767489.1839132,
+    "seen": 1795767597.1866016,
+    "ast_hash": "9d3c8dac8c201b46ba28cdbbc1bf5a1f",
+    "semantic_hash": ""
+  },
+  "app/controllers/open_api/v1/pings_controller.rb": {
+    "mtime": 1795767114.005596,
+    "seen": 1795767597.186622,
+    "ast_hash": "5556243f39f620597cd0dbb7b4c29124",
+    "semantic_hash": ""
+  },
+  "app/jobs/application_job.rb": {
+    "mtime": 1794556430.973539,
+    "seen": 1795766467.9761124,
+    "ast_hash": "bdecd79f2c18f1519c7d39f08ba41ea9",
+    "semantic_hash": ""
+  },
+  "app/jobs/messaging/send_message_job.rb": {
+    "mtime": 1795766209.0523589,
+    "seen": 1795766467.9761171,
+    "ast_hash": "4a199bcdd1e636c362133b3232188178",
+    "semantic_hash": ""
+  },
+  "app/mailers/application_mailer.rb": {
+    "mtime": 1794558971.1298835,
+    "seen": 1795766467.9761221,
+    "ast_hash": "0ee5f1cab4aa6c14f22f32b0a9c3431f",
+    "semantic_hash": ""
+  },
+  "app/mailers/user_mailer.rb": {
+    "mtime": 1794558971.1318836,
+    "seen": 1795766467.976127,
+    "ast_hash": "f1e8c27540d1b4e2062fabfb107d7f04",
+    "semantic_hash": ""
+  },
+  "app/models/application_record.rb": {
+    "mtime": 1794556430.9755392,
+    "seen": 1795766467.976132,
+    "ast_hash": "8061f2304feb5db0f90c9086b9c30377",
+    "semantic_hash": ""
+  },
+  "app/models/concerns/attachment_url.rb": {
+    "mtime": 1794558945.3166456,
+    "seen": 1795766467.9761367,
+    "ast_hash": "734c6d1a6a6e391ec54bf85ff0968b9c",
+    "semantic_hash": ""
+  },
+  "app/models/concerns/full_nameable.rb": {
+    "mtime": 1795766812.5391953,
+    "seen": 1795767597.1867187,
+    "ast_hash": "82bdbe006dae25e2f88d5e1bf38b5ddf",
+    "semantic_hash": ""
+  },
+  "app/models/concerns/owned.rb": {
+    "mtime": 1795764851.6745653,
+    "seen": 1795766467.9761472,
+    "ast_hash": "2efc5b80daebeb5066fe41f2aff66a15",
+    "semantic_hash": ""
+  },
+  "app/models/conversation.rb": {
+    "mtime": 1795765832.9474056,
+    "seen": 1795766467.9761522,
+    "ast_hash": "639f8d1c65cebfcfcfbf0f11d4aef1a9",
+    "semantic_hash": ""
+  },
+  "app/models/message.rb": {
+    "mtime": 1795767618.4330575,
+    "seen": 1795767687.891,
+    "ast_hash": "413ed73f81b4775f5552649a4b6e1352",
+    "semantic_hash": ""
+  },
+  "app/models/messaging_account.rb": {
+    "mtime": 1795765829.3984454,
+    "seen": 1795766467.976162,
+    "ast_hash": "5fdb6f9f2866cb96382a73cedf77ce81",
+    "semantic_hash": ""
+  },
+  "app/models/user.rb": {
+    "mtime": 1794558971.1278834,
+    "seen": 1795766467.976167,
+    "ast_hash": "ce265053cf3faf6bb13142c1b56e81a2",
+    "semantic_hash": ""
+  },
+  "app/policies/application_policy.rb": {
+    "mtime": 1795764855.5145955,
+    "seen": 1795766467.9761717,
+    "ast_hash": "cc2d1dbd1c8fa1a5a444aa3a7acab694",
+    "semantic_hash": ""
+  },
+  "app/policies/conversation_policy.rb": {
+    "mtime": 1795765849.8402195,
+    "seen": 1795766467.9761767,
+    "ast_hash": "d75cf024b1f9bef566b157063693c435",
+    "semantic_hash": ""
+  },
+  "app/policies/message_policy.rb": {
+    "mtime": 1795765852.3341925,
+    "seen": 1795766467.9761815,
+    "ast_hash": "8dc827d126c2037ae7ee4e7f4d4b73aa",
+    "semantic_hash": ""
+  },
+  "app/policies/messaging_account_policy.rb": {
+    "mtime": 1795765847.4312456,
+    "seen": 1795766467.9761863,
+    "ast_hash": "2eaf10e46b24ae625b9a45cebeda0332",
+    "semantic_hash": ""
+  },
+  "app/services/messaging.rb": {
+    "mtime": 1795765092.7754526,
+    "seen": 1795766467.9761913,
+    "ast_hash": "6495889d26bba8eafb357d01082bbbbd",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/accounts/serializer.rb": {
+    "mtime": 1795766194.0244453,
+    "seen": 1795766467.976196,
+    "ast_hash": "e345860036652507d5faacda6a9074c0",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/connect_account.rb": {
+    "mtime": 1795766360.1206036,
+    "seen": 1795766467.976201,
+    "ast_hash": "77c82b2d86d065737a1de9435fcf9103",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/messages/serializer.rb": {
+    "mtime": 1795766196.8044293,
+    "seen": 1795766467.9762058,
+    "ast_hash": "080edf05fe5490870e9eee935de460f2",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/phone_number.rb": {
+    "mtime": 1795766171.6215787,
+    "seen": 1795766467.9762106,
+    "ast_hash": "30adc1ef7a522040c4567c147cd4452b",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/providers/base_adapter.rb": {
+    "mtime": 1795764807.7602167,
+    "seen": 1795766467.9762156,
+    "ast_hash": "812df62957e3e585ef9a2df30c82b9bf",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/providers/meta_whatsapp/adapter.rb": {
+    "mtime": 1795766325.233761,
+    "seen": 1795766467.9762297,
+    "ast_hash": "8ba150aae18a078060221b53223efacf",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/providers/meta_whatsapp/client.rb": {
+    "mtime": 1795766154.030687,
+    "seen": 1795766467.9762313,
+    "ast_hash": "014026bce2424beddd311bec687522cb",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/providers/meta_whatsapp/credentials.rb": {
+    "mtime": 1795766140.8807702,
+    "seen": 1795766467.9762335,
+    "ast_hash": "0812f8c63405e188b1ca98a84d9731a4",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/registry.rb": {
+    "mtime": 1795765028.8445551,
+    "seen": 1795766467.9762352,
+    "ast_hash": "a873cf1fa8c88175a63e9cf7bf315fc7",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/result.rb": {
+    "mtime": 1795764800.73616,
+    "seen": 1795766467.976237,
+    "ast_hash": "2a7dc3cc0e52227cc9ac4c27a6c8c252",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/send_message.rb": {
+    "mtime": 1795766187.932481,
+    "seen": 1795766467.9762504,
+    "ast_hash": "79e9bddc16793ec1c905bbcd26bc4d38",
+    "semantic_hash": ""
+  },
+  "app/services/recaptcha/score_verifier.rb": {
+    "mtime": 1794558945.3226457,
+    "seen": 1795766467.976252,
+    "ast_hash": "3433219da99cc7014e4a0b59aea65791",
+    "semantic_hash": ""
+  },
+  "app/services/users/google_id_token_verifier.rb": {
+    "mtime": 1794558945.3286457,
+    "seen": 1795766467.976254,
+    "ast_hash": "1da9f71ac98ff778ce1463d5a9987fb3",
+    "semantic_hash": ""
+  },
+  "app/services/users/serializer.rb": {
+    "mtime": 1794558995.2341034,
+    "seen": 1795766467.9762557,
+    "ast_hash": "afe7ff87f7be547f81e7786f78f4ce0f",
+    "semantic_hash": ""
+  },
+  "bin/brakeman": {
+    "mtime": 1794556431.0005388,
+    "seen": 1795766467.9762576,
+    "ast_hash": "82cb3dbadc459d6bd17e925f41e1d6ae",
+    "semantic_hash": ""
+  },
+  "bin/dev": {
+    "mtime": 1794556431.002539,
+    "seen": 1795766467.976259,
+    "ast_hash": "41f8bbf7c3b814b5c02839e9323c784a",
+    "semantic_hash": ""
+  },
+  "bin/docker-entrypoint": {
+    "mtime": 1794556431.0245388,
+    "seen": 1795766467.976261,
+    "ast_hash": "1a563f5bfbea3903cbffac88e227386a",
+    "semantic_hash": ""
+  },
+  "bin/jobs": {
+    "mtime": 1795764702.2673438,
+    "seen": 1795766467.9762626,
+    "ast_hash": "324928bc1570b292c7c5ae1762021351",
+    "semantic_hash": ""
+  },
+  "bin/rails": {
+    "mtime": 1794556431.0045388,
+    "seen": 1795766467.9762645,
+    "ast_hash": "39ebb68cb694fcb19c823a0397db68cb",
+    "semantic_hash": ""
+  },
+  "bin/rake": {
+    "mtime": 1794556431.0065389,
+    "seen": 1795766467.9762661,
+    "ast_hash": "f11d7990ef3d1c932f028eff9afc6d07",
+    "semantic_hash": ""
+  },
+  "bin/rubocop": {
+    "mtime": 1794556431.008539,
+    "seen": 1795766467.9762678,
+    "ast_hash": "dea4055284f60c57661846a93a14000c",
+    "semantic_hash": ""
+  },
+  "bin/setup": {
+    "mtime": 1794556431.0115387,
+    "seen": 1795766467.9762697,
+    "ast_hash": "76dd45e1d4c1d16348ef6c8a16cca09a",
+    "semantic_hash": ""
+  },
+  "bin/thrust": {
+    "mtime": 1794556431.0135388,
+    "seen": 1795766467.9762716,
+    "ast_hash": "563b8e1528a22320a51b373c0d159717",
+    "semantic_hash": ""
+  },
+  "config/application.rb": {
+    "mtime": 1794566874.1646357,
+    "seen": 1795766467.9762733,
+    "ast_hash": "6adbb8c54c764fc98e43bc29a2a34bfd",
+    "semantic_hash": ""
+  },
+  "config/boot.rb": {
+    "mtime": 1794556431.5155332,
+    "seen": 1795766467.9762752,
+    "ast_hash": "590009f4b8daf822d34925fc6490b45c",
+    "semantic_hash": ""
+  },
+  "config/cable.yml": {
+    "mtime": 1794556431.0405385,
+    "seen": 1795766467.9762774,
+    "ast_hash": "4d1a0e44b226342895c8dbba9eb4ae1b",
+    "semantic_hash": ""
+  },
+  "config/database.yml": {
+    "mtime": 1794562526.6910307,
+    "seen": 1795766467.976279,
+    "ast_hash": "c9f17cf390932ce5382d4759b2a56219",
+    "semantic_hash": ""
+  },
+  "config/deploy.yml": {
+    "mtime": 1794557323.9654384,
+    "seen": 1795766467.9762812,
+    "ast_hash": "ca4e4ba200c7a47dbc7aeab3b8f21c6a",
+    "semantic_hash": ""
+  },
+  "config/environment.rb": {
+    "mtime": 1794556431.0385385,
+    "seen": 1795766467.9762828,
+    "ast_hash": "57710249dabbe1ea548ccdd50da08335",
+    "semantic_hash": ""
+  },
+  "config/environments/development.rb": {
+    "mtime": 1795764754.8917859,
+    "seen": 1795766467.9762847,
+    "ast_hash": "64b2030b32dd8a59bb805b7bc4b3ab0f",
+    "semantic_hash": ""
+  },
+  "config/environments/production.rb": {
+    "mtime": 1795766984.6128633,
+    "seen": 1795767597.1870377,
+    "ast_hash": "20081a9425312d3ee17d72ad3e8ac5a8",
+    "semantic_hash": ""
+  },
+  "config/environments/test.rb": {
+    "mtime": 1795766114.7849412,
+    "seen": 1795766467.9762883,
+    "ast_hash": "2870b365c2db8bc7e3d335fd0c33a3fd",
+    "semantic_hash": ""
+  },
+  "config/initializers/cors.rb": {
+    "mtime": 1794558945.3116455,
+    "seen": 1795766467.97629,
+    "ast_hash": "5a7b4361835823408de98abec71cb631",
+    "semantic_hash": ""
+  },
+  "config/initializers/devise.rb": {
+    "mtime": 1794558971.1258836,
+    "seen": 1795766467.976292,
+    "ast_hash": "720381dc6977d58c1cff35a0ce5cc136",
+    "semantic_hash": ""
+  },
+  "config/initializers/devise_token_auth.rb": {
+    "mtime": 1794558945.3096454,
+    "seen": 1795766467.9762933,
+    "ast_hash": "4f51725e18ba5decce5d309244a78312",
+    "semantic_hash": ""
+  },
+  "config/initializers/encryption.rb": {
+    "mtime": 1795764784.2580266,
+    "seen": 1795766467.9762955,
+    "ast_hash": "f53589b7d2ad74ce8613ea6767592e35",
+    "semantic_hash": ""
+  },
+  "config/initializers/filter_parameter_logging.rb": {
+    "mtime": 1794556431.0545382,
+    "seen": 1795766467.9762971,
+    "ast_hash": "ef938a9d5e85b7c14e3c18e1c9577fcd",
+    "semantic_hash": ""
+  },
+  "config/initializers/inflections.rb": {
+    "mtime": 1794556431.0565383,
+    "seen": 1795766467.976299,
+    "ast_hash": "4d8360e6000fde0c58ac3e2fbc50ba95",
+    "semantic_hash": ""
+  },
+  "config/initializers/messaging.rb": {
+    "mtime": 1795766976.9328766,
+    "seen": 1795767597.1871135,
+    "ast_hash": "7cf8bf069a1afca1153d5d18b70e9996",
+    "semantic_hash": ""
+  },
+  "config/locales/en.yml": {
+    "mtime": 1794556431.0595384,
+    "seen": 1795766467.9763026,
+    "ast_hash": "02175ac35ea87bbf2d0d8e62831c4bce",
+    "semantic_hash": ""
+  },
+  "config/puma.rb": {
+    "mtime": 1794556431.0435386,
+    "seen": 1795766467.9763043,
+    "ast_hash": "a0485cfed7bf98be5b26bd8b06846da7",
+    "semantic_hash": ""
+  },
+  "config/queue.yml": {
+    "mtime": 1795764768.4408975,
+    "seen": 1795766467.9763064,
+    "ast_hash": "b087b6ac8b49ab1c5c95f0dc97ea4663",
+    "semantic_hash": ""
+  },
+  "config/recurring.yml": {
+    "mtime": 1795764702.2643437,
+    "seen": 1795766467.976308,
+    "ast_hash": "81bd0e6cb515d2573abbbf21b698b919",
+    "semantic_hash": ""
+  },
+  "config/routes.rb": {
+    "mtime": 1795767076.3555799,
+    "seen": 1795767597.1871424,
+    "ast_hash": "218046d3ccc7989d0daf645c02e58567",
+    "semantic_hash": ""
+  },
+  "config/storage.yml": {
+    "mtime": 1794556431.0445385,
+    "seen": 1795766467.976312,
+    "ast_hash": "e496195eff725be31c96c856982de36f",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261113000000_devise_create_users.rb": {
+    "mtime": 1794558945.3066454,
+    "seen": 1795766467.9763138,
+    "ast_hash": "f253dd91927a797d4af4e1858f424082",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261113083719_create_active_storage_tables.active_storage.rb": {
+    "mtime": 1794559039.446501,
+    "seen": 1795766467.9763157,
+    "ast_hash": "b1b2c6338ffe12720c2d1d559b407bec",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261113090000_create_solid_queue_tables.rb": {
+    "mtime": 1795764743.5206914,
+    "seen": 1795766467.9763176,
+    "ast_hash": "700abb61d459896ee80c3dc045bf02a9",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261127100000_create_messaging_accounts.rb": {
+    "mtime": 1795765943.9462821,
+    "seen": 1795766467.9763196,
+    "ast_hash": "b64158714aede22297e8695aba4c57fb",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261127100001_create_conversations.rb": {
+    "mtime": 1795765813.3176293,
+    "seen": 1795766467.9763212,
+    "ast_hash": "3fba1f4c9d490146c6b8774a2c9c8cca",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261127100002_create_messages.rb": {
+    "mtime": 1795765819.3495598,
+    "seen": 1795766467.9763231,
+    "ast_hash": "da3af8fa9c8780895cb9cc9578fa3091",
+    "semantic_hash": ""
+  },
+  "db/schema.rb": {
+    "mtime": 1795767888.307946,
+    "seen": 1795767937.3885975,
+    "ast_hash": "cb48858e63f308b37e2597f549261d6b",
+    "semantic_hash": ""
+  },
+  "db/seeds.rb": {
+    "mtime": 1794556431.5185332,
+    "seen": 1795766467.9763267,
+    "ast_hash": "01b3c1fa641c6992b4b850b28ab3c976",
+    "semantic_hash": ""
+  },
+  "test/fixtures/conversations.yml": {
+    "mtime": 1795766053.8023734,
+    "seen": 1795766467.9763298,
+    "ast_hash": "bd43c5a6e518efbc72c81ad98010fbea",
+    "semantic_hash": ""
+  },
+  "test/fixtures/messages.yml": {
+    "mtime": 1795766058.668337,
+    "seen": 1795766467.9763317,
+    "ast_hash": "7c4f8dc673c746b60a58eb35008ebfc2",
+    "semantic_hash": ""
+  },
+  "test/fixtures/messaging_accounts.yml": {
+    "mtime": 1795766049.2584074,
+    "seen": 1795766467.9763336,
+    "ast_hash": "fe924c30dff46aa74f5424dc2a22c9ad",
+    "semantic_hash": ""
+  },
+  "test/fixtures/users.yml": {
+    "mtime": 1795764887.491844,
+    "seen": 1795766467.9763353,
+    "ast_hash": "40daa5723fac476b0de2e35df6d74a40",
+    "semantic_hash": ""
+  },
+  "test/integration/api/v1/whatsapp_accounts_test.rb": {
+    "mtime": 1795766301.9588716,
+    "seen": 1795766467.9763372,
+    "ast_hash": "bad496aaabe23d34990f7ad83e84e412",
+    "semantic_hash": ""
+  },
+  "test/integration/open_api/envelope_test.rb": {
+    "mtime": 1795767641.4250114,
+    "seen": 1795767687.8914733,
+    "ast_hash": "d9d9913dabd61b48d9148d985a44d7ca",
+    "semantic_hash": ""
+  },
+  "test/jobs/messaging/send_message_job_test.rb": {
+    "mtime": 1795766406.9484062,
+    "seen": 1795766467.976341,
+    "ast_hash": "b022350dd183cdf6efe91fbec158c36e",
+    "semantic_hash": ""
+  },
+  "test/models/concerns/owned_test.rb": {
+    "mtime": 1795764963.6664214,
+    "seen": 1795766467.9763427,
+    "ast_hash": "0bd5c7e94a0cf3d16e5462e1f6febb9b",
+    "semantic_hash": ""
+  },
+  "test/models/message_test.rb": {
+    "mtime": 1795765887.189828,
+    "seen": 1795766467.9763446,
+    "ast_hash": "7035082d2f27586ac60851e66316bb76",
+    "semantic_hash": ""
+  },
+  "test/models/messaging_account_test.rb": {
+    "mtime": 1795766876.8460622,
+    "seen": 1795767597.1873143,
+    "ast_hash": "5a9dfd5cb6686a073ce61e98335b4ea3",
+    "semantic_hash": ""
+  },
+  "test/models/tenancy_test.rb": {
+    "mtime": 1795765893.354766,
+    "seen": 1795766467.9763484,
+    "ast_hash": "ac93bd6c08f8f62c105653e9f0e00479",
+    "semantic_hash": ""
+  },
+  "test/services/messaging/connect_account_test.rb": {
+    "mtime": 1795766366.3295765,
+    "seen": 1795766467.9763503,
+    "ast_hash": "034c5cbc316b930c3ac046651c26807a",
+    "semantic_hash": ""
+  },
+  "test/services/messaging/providers/meta_whatsapp/client_test.rb": {
+    "mtime": 1795766252.0171237,
+    "seen": 1795766467.976352,
+    "ast_hash": "1a184af3a1ab3dfe6ad46477c1103e7d",
+    "semantic_hash": ""
+  },
+  "test/services/messaging/registry_test.rb": {
+    "mtime": 1795765033.6483085,
+    "seen": 1795766467.9763541,
+    "ast_hash": "8f36b8c02abfc63b9bb5fb239602ad9c",
+    "semantic_hash": ""
+  },
+  "test/services/messaging/send_message_test.rb": {
+    "mtime": 1795766272.1490195,
+    "seen": 1795766467.9763558,
+    "ast_hash": "a72877d92145dbeb9a5e26824605a2ca",
+    "semantic_hash": ""
+  },
+  "test/support/auth_helpers.rb": {
+    "mtime": 1795767115.1778076,
+    "seen": 1795767597.1873424,
+    "ast_hash": "5c3adf3f9e291760d7f194bd1edb06d7",
+    "semantic_hash": ""
+  },
+  "test/support/json_helpers.rb": {
+    "mtime": 1795767425.6461108,
+    "seen": 1795767597.1873443,
+    "ast_hash": "7aecd109d49702edf2bf8b25f58b1ddc",
+    "semantic_hash": ""
+  },
+  "test/test_helper.rb": {
+    "mtime": 1795767433.5829942,
+    "seen": 1795767597.187347,
+    "ast_hash": "178770ce36a07cd19db2bc4e12dc2a96",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1794556430.9455395,
+    "seen": 1795766467.976363,
+    "ast_hash": "c53b9907999d92eabaf1a2004cac7cb6",
+    "semantic_hash": ""
+  },
+  "public/robots.txt": {
+    "mtime": 1794556431.523533,
+    "seen": 1795766467.9763649,
+    "ast_hash": "6363df73ea6632db60772abc7d2014d1",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/api_applications/tokens_controller.rb": {
+    "mtime": 1795767063.5847337,
+    "seen": 1795767597.1865127,
+    "ast_hash": "3442b312028bf1ba1d45c18f4590ba49",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/api_applications_controller.rb": {
+    "mtime": 1795767057.5907433,
+    "seen": 1795767597.1865184,
+    "ast_hash": "e2e37c1cc909e1ff2995700380a8ec0e",
+    "semantic_hash": ""
+  },
+  "app/controllers/api/v1/api_webhooks_controller.rb": {
+    "mtime": 1795767069.6477244,
+    "seen": 1795767597.1865237,
+    "ast_hash": "bd3ec378377746353bb0c1b2718b8e94",
+    "semantic_hash": ""
+  },
+  "app/controllers/open_api/v1/conversations/messages_controller.rb": {
+    "mtime": 1795767498.827894,
+    "seen": 1795767597.1866071,
+    "ast_hash": "ab916aafee04298a15a869b62f91e907",
+    "semantic_hash": ""
+  },
+  "app/controllers/open_api/v1/conversations_controller.rb": {
+    "mtime": 1795767496.8436933,
+    "seen": 1795767597.186612,
+    "ast_hash": "d1d19490765ebb5b7d841b15e42e226b",
+    "semantic_hash": ""
+  },
+  "app/controllers/open_api/v1/messages_controller.rb": {
+    "mtime": 1795767492.9552984,
+    "seen": 1795767597.1866167,
+    "ast_hash": "5319c31d1385ed624afa065e6eeddbe4",
+    "semantic_hash": ""
+  },
+  "app/controllers/open_api/v1/webhooks_controller.rb": {
+    "mtime": 1795767501.1821315,
+    "seen": 1795767597.1866279,
+    "ast_hash": "79a7b2b14f00964931c553d878b733b2",
+    "semantic_hash": ""
+  },
+  "app/controllers/open_api/v1/whatsapp_accounts_controller.rb": {
+    "mtime": 1795767495.0185082,
+    "seen": 1795767597.1866338,
+    "ast_hash": "d94a0749d3b4d7d99d09c3661cb4a1fc",
+    "semantic_hash": ""
+  },
+  "app/controllers/webhooks/meta/whatsapp_controller.rb": {
+    "mtime": 1795766705.411446,
+    "seen": 1795767597.1866388,
+    "ast_hash": "6b5ced7d181bc05e74e68f9b631895b4",
+    "semantic_hash": ""
+  },
+  "app/jobs/messaging/process_inbound_webhook_job.rb": {
+    "mtime": 1795766749.2943387,
+    "seen": 1795767597.1866524,
+    "ast_hash": "68541e82aed24ad0c8121f590016f005",
+    "semantic_hash": ""
+  },
+  "app/jobs/webhooks/deliver_job.rb": {
+    "mtime": 1795766968.9708903,
+    "seen": 1795767597.1866632,
+    "ast_hash": "31ada9bbdb8467cea21108fa575fc993",
+    "semantic_hash": ""
+  },
+  "app/models/api_application.rb": {
+    "mtime": 1795766878.2360594,
+    "seen": 1795767597.1866794,
+    "ast_hash": "b758be63c733a54251911bfdaea83c45",
+    "semantic_hash": ""
+  },
+  "app/models/api_token.rb": {
+    "mtime": 1795766886.0350442,
+    "seen": 1795767597.1866844,
+    "ast_hash": "42ddb24d56bc04b18610d81bb24df10c",
+    "semantic_hash": ""
+  },
+  "app/models/api_webhook.rb": {
+    "mtime": 1795767464.0682967,
+    "seen": 1795767597.1866906,
+    "ast_hash": "6f784d8209e5650f8a20a8d3c2c82ed9",
+    "semantic_hash": ""
+  },
+  "app/models/api_webhook_delivery.rb": {
+    "mtime": 1795766907.5670025,
+    "seen": 1795767597.186697,
+    "ast_hash": "e6dcb3cfb5b165228e9e9ff8fa218000",
+    "semantic_hash": ""
+  },
+  "app/models/provider_webhook_event.rb": {
+    "mtime": 1795767322.7746878,
+    "seen": 1795767597.1867476,
+    "ast_hash": "212a67efe67fdde2f083361c0552244f",
+    "semantic_hash": ""
+  },
+  "app/models/webhook_event.rb": {
+    "mtime": 1795766901.3470144,
+    "seen": 1795767597.1867585,
+    "ast_hash": "9c9505cae366e9b865ba7f2a024d1a46",
+    "semantic_hash": ""
+  },
+  "app/services/api/token_authenticator.rb": {
+    "mtime": 1795766922.4889746,
+    "seen": 1795767597.1867883,
+    "ast_hash": "6ee84dc66b11fae9e603eacdf4a0e585",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/events/publish.rb": {
+    "mtime": 1795766972.8698835,
+    "seen": 1795767597.186811,
+    "ast_hash": "170b7cbb5f19096d204023238c77edcd",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/process_inbound_event.rb": {
+    "mtime": 1795767618.4360578,
+    "seen": 1795767687.8910747,
+    "ast_hash": "e6514dca9bb4668a4e53552e0f534d6c",
+    "semantic_hash": ""
+  },
+  "app/services/messaging/providers/meta_whatsapp/webhook_parser.rb": {
+    "mtime": 1795766723.516401,
+    "seen": 1795767597.1868563,
+    "ast_hash": "c2b4d911cb699562d4acd46afd62e35e",
+    "semantic_hash": ""
+  },
+  "app/services/open_api/v1/serializers/conversation_serializer.rb": {
+    "mtime": 1795767016.3958097,
+    "seen": 1795767597.1868792,
+    "ast_hash": "7512e18c08587456dda5a8614ad342a6",
+    "semantic_hash": ""
+  },
+  "app/services/open_api/v1/serializers/message_serializer.rb": {
+    "mtime": 1795767013.0258152,
+    "seen": 1795767597.1868846,
+    "ast_hash": "f8e095728513991378b26bdee8354cf7",
+    "semantic_hash": ""
+  },
+  "app/services/open_api/v1/serializers/webhook_serializer.rb": {
+    "mtime": 1795767023.1757984,
+    "seen": 1795767597.18689,
+    "ast_hash": "136baf840df84a914721f9f41f1abe5a",
+    "semantic_hash": ""
+  },
+  "app/services/open_api/v1/serializers/whatsapp_account_serializer.rb": {
+    "mtime": 1795767019.5728045,
+    "seen": 1795767597.1868951,
+    "ast_hash": "c5f76cf11a61f20953d1333cc9a0b4d3",
+    "semantic_hash": ""
+  },
+  "app/services/webhooks/dispatcher.rb": {
+    "mtime": 1795766949.6059248,
+    "seen": 1795767597.1869178,
+    "ast_hash": "9016dc5d29931db4acbd41d7ccbc7ed1",
+    "semantic_hash": ""
+  },
+  "app/services/webhooks/payload_builder.rb": {
+    "mtime": 1795766942.6979373,
+    "seen": 1795767597.1869228,
+    "ast_hash": "27c4fca7d7c37bb37af9203feb272f0a",
+    "semantic_hash": ""
+  },
+  "app/services/webhooks/signer.rb": {
+    "mtime": 1795766937.3809469,
+    "seen": 1795767597.1869276,
+    "ast_hash": "2c0b5c5bb5c561ba13d91709b1625ccc",
+    "semantic_hash": ""
+  },
+  "app/services/webhooks/url_validator.rb": {
+    "mtime": 1795766929.170962,
+    "seen": 1795767597.1869328,
+    "ast_hash": "5e1b1b15312c66a6df714d4174d75ecf",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261127110000_create_provider_webhook_events.rb": {
+    "mtime": 1795766691.7264812,
+    "seen": 1795767597.1872058,
+    "ast_hash": "8b86a885be102f1ddc5dcce9435a8b04",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261127110001_create_api_applications.rb": {
+    "mtime": 1795766852.133112,
+    "seen": 1795767597.1872113,
+    "ast_hash": "a4f4713950538e67feb5672ddabea5b9",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261127110002_create_api_tokens.rb": {
+    "mtime": 1795766856.4031034,
+    "seen": 1795767597.1872337,
+    "ast_hash": "50cbd0a80d9a7b29198e41c9af2191d7",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261127110003_create_api_webhooks.rb": {
+    "mtime": 1795766860.1080956,
+    "seen": 1795767597.1872377,
+    "ast_hash": "29da5e1adcecf04e7487600cc8beeadb",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261127110004_create_webhook_events.rb": {
+    "mtime": 1795766869.8770761,
+    "seen": 1795767597.1872401,
+    "ast_hash": "f8b9ad189fbba01d30b9d6b0e34c570b",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261127110005_create_api_webhook_deliveries.rb": {
+    "mtime": 1795766875.0510657,
+    "seen": 1795767597.1872423,
+    "ast_hash": "5aeab2061741d38f14c26734e7f8c742",
+    "semantic_hash": ""
+  },
+  "test/fixtures/api_applications.yml": {
+    "mtime": 1795767085.394304,
+    "seen": 1795767597.18725,
+    "ast_hash": "114fd48cac3619570478e90f50cf76f7",
+    "semantic_hash": ""
+  },
+  "test/fixtures/api_webhook_deliveries.yml": {
+    "mtime": 1795767109.1967237,
+    "seen": 1795767597.1872523,
+    "ast_hash": "f3e6b833c662c9e536426019ca54b961",
+    "semantic_hash": ""
+  },
+  "test/fixtures/api_webhooks.yml": {
+    "mtime": 1795767338.860757,
+    "seen": 1795767597.1872544,
+    "ast_hash": "f7dd3bcfcf646e2988bbbbdcd204d184",
+    "semantic_hash": ""
+  },
+  "test/fixtures/files/meta/inbound_text.json": {
+    "mtime": 1795766765.6203005,
+    "seen": 1795767597.1872597,
+    "ast_hash": "1e451f57a98bb8bdf68ef4d5401ce430",
+    "semantic_hash": ""
+  },
+  "test/fixtures/files/meta/multi_entry.json": {
+    "mtime": 1795766785.902254,
+    "seen": 1795767597.1872616,
+    "ast_hash": "33826832fbd038754c9e6b90cc1a966b",
+    "semantic_hash": ""
+  },
+  "test/fixtures/files/meta/non_text_message.json": {
+    "mtime": 1795766789.962245,
+    "seen": 1795767597.1872642,
+    "ast_hash": "9ffa30b26972427d5134ec2788e66a1f",
+    "semantic_hash": ""
+  },
+  "test/fixtures/files/meta/status_delivered.json": {
+    "mtime": 1795766771.6402867,
+    "seen": 1795767597.187266,
+    "ast_hash": "9fdbb69d789d5019ee01ead69c61ac92",
+    "semantic_hash": ""
+  },
+  "test/fixtures/files/meta/status_failed.json": {
+    "mtime": 1795766778.1532717,
+    "seen": 1795767597.1872683,
+    "ast_hash": "d7bd23a1e1acdbf508cedeb6bd088e51",
+    "semantic_hash": ""
+  },
+  "test/fixtures/files/meta/status_read.json": {
+    "mtime": 1795766774.4192803,
+    "seen": 1795767597.1872702,
+    "ast_hash": "f2f8dcff71427355f3295b185b249ae5",
+    "semantic_hash": ""
+  },
+  "test/fixtures/files/meta/status_sent.json": {
+    "mtime": 1795766768.6982934,
+    "seen": 1795767597.1872723,
+    "ast_hash": "f4562bb23c8f690ecf1e268515044dc2",
+    "semantic_hash": ""
+  },
+  "test/fixtures/files/meta/unknown_phone_number_id.json": {
+    "mtime": 1795766781.4172642,
+    "seen": 1795767597.1872742,
+    "ast_hash": "d38b78f803320df8725813de158c4f3b",
+    "semantic_hash": ""
+  },
+  "test/fixtures/provider_webhook_events.yml": {
+    "mtime": 1795766795.805232,
+    "seen": 1795767597.1872814,
+    "ast_hash": "8e3299981300d0d5338c7240420031ab",
+    "semantic_hash": ""
+  },
+  "test/fixtures/webhook_events.yml": {
+    "mtime": 1795767342.2241833,
+    "seen": 1795767597.1872857,
+    "ast_hash": "cedbd29fd7c74c69d39504f163b03f34",
+    "semantic_hash": ""
+  },
+  "test/integration/open_api/v1/conversations_test.rb": {
+    "mtime": 1795767427.5743265,
+    "seen": 1795767597.1872923,
+    "ast_hash": "ca8e475f976542785424b5a136d4d36a",
+    "semantic_hash": ""
+  },
+  "test/integration/open_api/v1/messages_test.rb": {
+    "mtime": 1795767148.4266443,
+    "seen": 1795767597.1872942,
+    "ast_hash": "a779a84e8443de606fd2ad495c010359",
+    "semantic_hash": ""
+  },
+  "test/integration/open_api/v1/webhooks_test.rb": {
+    "mtime": 1795767165.830577,
+    "seen": 1795767597.187296,
+    "ast_hash": "3b9f4e3ec9292ddd7d0cc7b1fe1e43d0",
+    "semantic_hash": ""
+  },
+  "test/integration/open_api/v1/whatsapp_accounts_test.rb": {
+    "mtime": 1795767151.6191883,
+    "seen": 1795767597.1872978,
+    "ast_hash": "96b5a283f182d8f3203cdbc0435490fe",
+    "semantic_hash": ""
+  },
+  "test/integration/webhooks/meta/whatsapp_test.rb": {
+    "mtime": 1795767914.535581,
+    "seen": 1795767937.3887193,
+    "ast_hash": "9ca7a498ce0e33adc1e8623c7b9d25e5",
+    "semantic_hash": ""
+  },
+  "test/jobs/webhooks/deliver_job_test.rb": {
+    "mtime": 1795767399.7351556,
+    "seen": 1795767597.1873047,
+    "ast_hash": "ab3045f9f44e78a48dd319d1c9216c05",
+    "semantic_hash": ""
+  },
+  "test/models/api_token_test.rb": {
+    "mtime": 1795767133.439052,
+    "seen": 1795767597.1873074,
+    "ast_hash": "7db3712cc570f124c06c295f579f7659",
+    "semantic_hash": ""
+  },
+  "test/services/api/token_authenticator_test.rb": {
+    "mtime": 1795767125.779703,
+    "seen": 1795767597.1873188,
+    "ast_hash": "0a022e489ec411203b3a85dcd1561597",
+    "semantic_hash": ""
+  },
+  "test/services/messaging/process_inbound_event_test.rb": {
+    "mtime": 1795767464.0882988,
+    "seen": 1795767597.1873236,
+    "ast_hash": "4b548e76e0f3993f9f3bb382f335e9aa",
+    "semantic_hash": ""
+  },
+  "test/services/messaging/providers/meta_whatsapp/webhook_parser_test.rb": {
+    "mtime": 1795766822.3721743,
+    "seen": 1795767597.1873283,
+    "ast_hash": "14a4134abb322fae65aa1596da53eb76",
+    "semantic_hash": ""
+  },
+  "test/services/webhooks/dispatcher_test.rb": {
+    "mtime": 1795767579.7086341,
+    "seen": 1795767597.1873355,
+    "ast_hash": "ee923bc68a77b3e69358bb620659e4e7",
+    "semantic_hash": ""
+  },
+  "test/services/webhooks/signer_test.rb": {
+    "mtime": 1795767172.3036468,
+    "seen": 1795767597.1873374,
+    "ast_hash": "0999f8bcd76ac1a59d60f62d03b1b31b",
+    "semantic_hash": ""
+  },
+  "test/services/webhooks/url_validator_test.rb": {
+    "mtime": 1795767389.4509516,
+    "seen": 1795767597.1873398,
+    "ast_hash": "87c22df7f41708f71ca77e4d5ecc84fe",
+    "semantic_hash": ""
+  },
+  "test/models/conversation_test.rb": {
+    "mtime": 1795767926.240297,
+    "seen": 1795767937.3887434,
+    "ast_hash": "5ca911f00b2a81acd214edfbcc5cbfdc",
+    "semantic_hash": ""
+  }
+}

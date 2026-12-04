@@ -1,0 +1,190 @@
+Rails.application.routes.draw do
+  # API documentation — served by rswag-api (raw spec) and rswag-ui (browser).
+  # The spec lives in swagger/v1/openapi.yaml and is hand-maintained.
+  mount Rswag::Ui::Engine  => "/api-docs"
+  mount Rswag::Api::Engine => "/api-docs"
+
+  # Meta webhook — outside both API namespaces (spec §42); no user auth
+  scope module: :webhooks, path: "api/webhooks" do
+    namespace :meta do
+      get  "whatsapp",   to: "whatsapp#verify"
+      post "whatsapp",   to: "whatsapp#create"
+      get  "messenger",  to: "messenger#verify"
+      post "messenger",  to: "messenger#create"
+      get  "instagram",  to: "instagram#verify"
+      post "instagram",  to: "instagram#create"
+    end
+
+    namespace :three_sixty_dialog do
+      post "whatsapp", to: "whatsapp#create"
+    end
+
+    namespace :telegram do
+      post "bot", to: "bot#create"
+    end
+  end
+
+  namespace :api do
+    namespace :v1 do
+      # Confirmation and password reset go through EmailConfirmationsController
+      # and PasswordResetsController (the frontend's /confirm-email and
+      # /reset-password pages post the token) instead of devise_token_auth's
+      # redirecting GETs.
+      mount_devise_token_auth_for "User", at: "users", skip: %i[confirmations passwords omniauth_callbacks],
+                                          controllers: { registrations: "api/v1/registrations", sessions: "api/v1/sessions" }
+      post "users/confirmation", to: "email_confirmations#create"
+      post "users/confirmation/resend", to: "email_confirmations#resend"
+      post "users/confirmation/change_email", to: "email_confirmations#change_email"
+      post "users/password/forgot", to: "password_resets#create"
+      post "users/password/reset", to: "password_resets#update"
+      get "auth/google", to: "auth/google#show"
+      post "auth/google", to: "auth/google#create"
+      get "stats", to: "stats#show"
+      get "users/me", to: "users#show"
+      patch "users/me", to: "users#update"
+      patch "users/me/password", to: "users#update_password"
+      post "users/me/avatar", to: "users#update_avatar"
+      delete "users/me/avatar", to: "users#destroy_avatar"
+
+      resources :telegram_accounts, only: %i[index show create update destroy] do
+        member do
+          post :test_connection
+          post :setup_webhook
+        end
+      end
+
+      resources :whatsapp_accounts, only: %i[index show create update destroy] do
+        member do
+          post :test_connection
+        end
+        resources :messages, only: %i[create],
+                             controller: "whatsapp_accounts/messages"
+        collection do
+          get  "embedded_signup/config", to: "whatsapp_accounts/embedded_signup#config"
+          post "embedded_signup",        to: "whatsapp_accounts/embedded_signup#create"
+        end
+      end
+
+      resources :messenger_accounts, only: %i[index show create update destroy] do
+        member do
+          post :test_connection
+        end
+      end
+
+      resources :instagram_accounts, only: %i[index show create update destroy] do
+        member do
+          post :test_connection
+        end
+      end
+
+      # WA-005: internal management
+      resources :api_applications, only: %i[index show create update destroy] do
+        resources :tokens, only: %i[create destroy], controller: "api_applications/tokens"
+      end
+      resources :api_webhooks, only: %i[show] do
+        member do
+          get :deliveries
+        end
+      end
+
+      resources :conversations, only: %i[index show update] do
+        member do
+          patch :assign
+          post  :label,   path: "labels/:label_id"
+          delete :unlabel, path: "labels/:label_id"
+        end
+        collection do
+          patch :bulk_update
+        end
+        resources :messages,          only: %i[create],  controller: "conversations/messages"
+        resources :internal_notes,    only: %i[index create destroy], controller: "conversations/internal_notes"
+        resources :scheduled_messages, only: %i[index create destroy]
+      end
+
+      resources :contacts,          only: %i[index show create update destroy]
+      resources :labels,            only: %i[index show create update destroy]
+      resources :canned_responses,  only: %i[index show create update destroy]
+      resources :routing_rules,     only: %i[index show create update destroy]
+      resources :sla_policies,      only: %i[index show create update destroy]
+      resources :message_templates, only: %i[index show create update destroy]
+      resources :broadcasts,        only: %i[index show create update destroy] do
+        member do
+          post :launch
+          post :cancel
+        end
+      end
+
+      resources :webhooks, only: %i[index show create update destroy] do
+        member do
+          post :test
+          get  :delivery_logs
+        end
+        resources :deliveries, only: [], param: :delivery_id, controller: "webhooks" do
+          member do
+            post :resend_delivery, path: "resend"
+          end
+        end
+      end
+
+      # WA-011: Organization tenancy
+      resource :organization, only: %i[show update] do
+        post   "invitations",          to: "organizations/invitations#create"
+        get    "members",              to: "organizations/members#index"
+        get    "members/:user_id",     to: "organizations/members#show",   as: :organization_member
+        patch  "members/:user_id",     to: "organizations/members#update"
+        delete "members/:user_id",     to: "organizations/members#destroy"
+      end
+    end
+  end
+
+  namespace :open_api do
+    namespace :v1 do
+      get "ping", to: "pings#show"
+
+      # Account connections — all types manageable via API token, no login required
+      resources :whatsapp_accounts, only: %i[index show create update destroy] do
+        member do
+          post :test_connection
+        end
+      end
+
+      resources :telegram_accounts, only: %i[index show create update destroy] do
+        member do
+          post :test_connection
+          post :setup_webhook
+        end
+      end
+
+      resources :messenger_accounts, only: %i[index show create update destroy] do
+        member do
+          post :test_connection
+        end
+      end
+
+      resources :instagram_accounts, only: %i[index show create update destroy] do
+        member do
+          post :test_connection
+        end
+      end
+
+      resources :messages,          only: %i[create show]
+      resources :conversations,     only: %i[index show] do
+        resources :messages, only: %i[index], controller: "conversations/messages"
+      end
+      resources :webhooks, only: %i[index show create update destroy] do
+        member do
+          post :test
+          get  :deliveries
+        end
+        resources :deliveries, only: [], param: :delivery_id, controller: "webhooks" do
+          member do
+            post :resend
+          end
+        end
+      end
+    end
+  end
+
+  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
+  get "up" => "rails/health#show", as: :rails_health_check
+end

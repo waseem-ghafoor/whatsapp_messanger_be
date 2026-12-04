@@ -1,0 +1,35 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "333333333333333",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "+923002222222",
+              "phone_number_id": "222222222222222"
+            },
+            "contacts": [
+              {
+                "profile": { "name": "360 Test Contact" },
+                "wa_id": "923008888888"
+              }
+            ],
+            "messages": [
+              {
+                "from": "923008888888",
+                "id": "wamid.360inbound001",
+                "timestamp": "1735689600",
+                "text": { "body": "Hello from 360dialog" },
+                "type": "text"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

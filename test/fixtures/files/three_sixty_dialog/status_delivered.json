@@ -1,0 +1,28 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "333333333333333",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "+923002222222",
+              "phone_number_id": "222222222222222"
+            },
+            "statuses": [
+              {
+                "id": "wamid.360owner001",
+                "status": "delivered",
+                "timestamp": "1735689700",
+                "recipient_id": "923008888888"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

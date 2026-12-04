@@ -1,0 +1,29 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "999999999999999",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "+19999999999",
+              "phone_number_id": "999999999999999"
+            },
+            "messages": [
+              {
+                "from": "19999999999",
+                "id": "wamid.unknown001",
+                "timestamp": "1735689600",
+                "text": { "body": "Hello from unknown account" },
+                "type": "text"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

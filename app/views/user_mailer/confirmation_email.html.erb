@@ -1,0 +1,15 @@
+<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;font-weight:bold;color:#0B1F45;">Confirm your email address</h1>
+
+<p style="margin:0 0 16px;">Hi <%= @user.first_name %>,</p>
+
+<p style="margin:0 0 28px;">
+  Welcome to PromptInvoice! Please confirm that <strong style="color:#0B1F45;"><%= @user.email %></strong> is your email
+  address to activate your account.
+</p>
+
+<%= render "shared/email_action", url: @confirm_url, label: "Confirm email address" %>
+
+<%= render layout: "shared/email_note" do %>
+  Didn't create a PromptInvoice account? You can safely ignore this email — no account will be activated without
+  your confirmation.
+<% end %>

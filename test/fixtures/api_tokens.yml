@@ -1,0 +1,92 @@
+owner_token:
+  id: "60000000-0000-0000-0000-000000000001"
+  api_application_id: "50000000-0000-0000-0000-000000000001"
+  name: "production"
+  token_digest: <%= Digest::SHA256.hexdigest("pi_wa_test_ownertoken0000000000000000000000000000000000000") %>
+  token_prefix: "pi_wa_test_ow"
+  scopes:
+    - "messages:read"
+    - "messages:write"
+    - "conversations:read"
+    - "webhooks:manage"
+    - "whatsapp_accounts:read"
+  last_used_at:
+  expires_at:
+  revoked_at:
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
+
+intruder_token:
+  id: "60000000-0000-0000-0000-000000000002"
+  api_application_id: "50000000-0000-0000-0000-000000000002"
+  name: "production"
+  token_digest: <%= Digest::SHA256.hexdigest("pi_wa_test_intrudertoken000000000000000000000000000000000") %>
+  token_prefix: "pi_wa_test_in"
+  scopes:
+    - "messages:read"
+    - "messages:write"
+    - "conversations:read"
+    - "webhooks:manage"
+    - "whatsapp_accounts:read"
+  last_used_at:
+  expires_at:
+  revoked_at:
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
+
+revoked_token:
+  id: "60000000-0000-0000-0000-000000000003"
+  api_application_id: "50000000-0000-0000-0000-000000000001"
+  name: "revoked"
+  token_digest: <%= Digest::SHA256.hexdigest("pi_wa_test_revokedtoken00000000000000000000000000000000000") %>
+  token_prefix: "pi_wa_test_re"
+  scopes:
+    - "messages:read"
+  last_used_at:
+  expires_at:
+  revoked_at: 2026-01-02 00:00:00
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-02 00:00:00
+
+expired_token:
+  id: "60000000-0000-0000-0000-000000000004"
+  api_application_id: "50000000-0000-0000-0000-000000000001"
+  name: "expired"
+  token_digest: <%= Digest::SHA256.hexdigest("pi_wa_test_expiredtoken00000000000000000000000000000000000") %>
+  token_prefix: "pi_wa_test_ex"
+  scopes:
+    - "messages:read"
+  last_used_at:
+  expires_at: 2025-01-01 00:00:00
+  revoked_at:
+  created_at: 2025-01-01 00:00:00
+  updated_at: 2025-01-01 00:00:00
+
+suspended_app_token:
+  id: "60000000-0000-0000-0000-000000000005"
+  api_application_id: "50000000-0000-0000-0000-000000000003"
+  name: "suspended-app-token"
+  token_digest: <%= Digest::SHA256.hexdigest("pi_wa_test_suspendedtoken0000000000000000000000000000000000") %>
+  token_prefix: "pi_wa_test_su"
+  scopes:
+    - "messages:read"
+    - "messages:write"
+  last_used_at:
+  expires_at:
+  revoked_at:
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
+
+readonly_token:
+  id: "60000000-0000-0000-0000-000000000006"
+  api_application_id: "50000000-0000-0000-0000-000000000001"
+  name: "readonly"
+  token_digest: <%= Digest::SHA256.hexdigest("pi_wa_test_readonlytoken00000000000000000000000000000000000") %>
+  token_prefix: "pi_wa_test_ro"
+  scopes:
+    - "messages:read"
+  last_used_at:
+  expires_at:
+  revoked_at:
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00

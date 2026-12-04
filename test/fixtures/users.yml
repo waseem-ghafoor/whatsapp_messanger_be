@@ -1,0 +1,25 @@
+owner:
+  id: "00000000-0000-0000-0000-000000000001"
+  email: owner@example.com
+  uid: owner@example.com
+  provider: email
+  first_name: Owner
+  last_name: User
+  encrypted_password: <%= BCrypt::Password.create("Password1!") %>
+  confirmed_at: 2026-01-01 00:00:00
+  tokens: {}
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
+
+intruder:
+  id: "00000000-0000-0000-0000-000000000002"
+  email: intruder@example.com
+  uid: intruder@example.com
+  provider: email
+  first_name: Intruder
+  last_name: User
+  encrypted_password: <%= BCrypt::Password.create("Password1!") %>
+  confirmed_at: 2026-01-01 00:00:00
+  tokens: {}
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
