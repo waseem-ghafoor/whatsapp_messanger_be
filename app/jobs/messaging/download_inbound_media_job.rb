@@ -103,6 +103,7 @@ module Messaging
         content_type: content_type
       )
       medium.update!(mime_type: content_type, file_size: raw_bytes.bytesize)
+      Realtime.message_changed(medium.message)
     end
   end
 end

@@ -29,7 +29,7 @@ module Messaging
 
         def phone_number
           get("/#{@creds.phone_number_id}",
-              fields: "verified_name,display_phone_number,quality_rating")
+              fields: "verified_name,display_phone_number,quality_rating,platform_type,status,is_on_biz_app")
         end
 
         def business_account

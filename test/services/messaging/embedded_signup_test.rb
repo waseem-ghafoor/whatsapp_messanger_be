@@ -251,4 +251,54 @@ class Messaging::EmbeddedSignupTest < ActiveSupport::TestCase
     assert result.failure?
     assert_equal "PHONE_NUMBER_TAKEN", result.code
   end
+
+  test "a number shared with the phone app is not registered again and its history is requested" do
+    stub_number(platform_type: "CLOUD_API", status: "CONNECTED", is_on_biz_app: true)
+    sync = stub_request(:post, /graph.facebook.com.*#{FAKE_PN_ID}\/smb_app_data/)
+      .to_return(status: 200, body: { success: true }.to_json, headers: { "Content-Type" => "application/json" })
+
+    result = signup
+
+    assert result.success?, result.message
+    assert_equal "connected", result.data.status
+    assert_requested sync, times: 2
+    assert_not_requested :post, /#{FAKE_PN_ID}\/register/
+  end
+
+  test "a number still only on the phone app is reported, not shown as connected" do
+    stub_number(platform_type: "ON_PREMISE", status: "DISCONNECTED", is_on_biz_app: true)
+
+    result = signup
+
+    assert_not_requested :post, /#{FAKE_PN_ID}\/register/
+
+    assert result.failure?
+    assert_equal "NUMBER_NOT_ACTIVE", result.code
+    account = MessagingAccount.find_by!(external_number_id: FAKE_PN_ID)
+    assert account.error?
+    assert_match "phone app", account.last_error
+  end
+
+  test "a refused webhook subscription is kept on the account" do
+    stub_request(:post, /graph.facebook.com.*#{FAKE_WABA_ID}\/subscribed_apps/)
+      .to_return(status: 400, body: { error: { message: "No permission" } }.to_json, headers: { "Content-Type" => "application/json" })
+
+    account = signup.data
+    assert account.failing?
+    assert_match "No permission", account.last_error
+  end
+
+  private
+
+  def signup
+    Messaging::EmbeddedSignup.call(
+      user: @user, organization: @org, code: FAKE_CODE, waba_id: FAKE_WABA_ID, phone_number_id: FAKE_PN_ID
+    )
+  end
+
+  def stub_number(**state)
+    stub_request(:get, /graph.facebook.com.*#{FAKE_PN_ID}\?/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                 body: { verified_name: "Signup Biz", display_phone_number: "+923009876543", quality_rating: "GREEN", **state }.to_json)
+  end
 end

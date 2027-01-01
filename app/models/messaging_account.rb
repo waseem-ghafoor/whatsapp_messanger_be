@@ -8,6 +8,7 @@ class MessagingAccount < ApplicationRecord
   has_one_attached :avatar
   has_many :conversations, dependent: :destroy
   has_many :messages,      dependent: :destroy
+  has_many :message_templates, dependent: :destroy
 
   enum :channel,         { whatsapp: "whatsapp", telegram: "telegram",
                            facebook_messenger: "facebook_messenger", instagram: "instagram" }
@@ -32,6 +33,12 @@ class MessagingAccount < ApplicationRecord
 
   def placeholder_name?
     name.blank? || PLACEHOLDER_NAMES.include?(name)
+  end
+
+  # Names from the address book of the phone this number is also used on
+  # (phone number => name). See Messaging::ProcessAppItem.
+  def app_contact_names
+    settings["app_contact_names"] || {}
   end
 
   def adapter

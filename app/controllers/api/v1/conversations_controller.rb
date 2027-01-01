@@ -35,7 +35,11 @@ module Api
       def show
         # Opening a conversation counts as reading it. update_columns skips
         # callbacks and leaves updated_at alone, so list ordering is unaffected.
-        @conversation.update_columns(unread_count: 0) if @conversation.unread_count.positive?
+        if @conversation.unread_count.positive?
+          @conversation.update_columns(unread_count: 0)
+          Realtime.conversation_changed(@conversation)
+        end
+        Notification.mark_read!(current_user, current_organization, conversation_id: @conversation.id)
 
         # Page 1 is the newest messages (page 2 the ones before them, ...),
         # returned oldest-first for display. Paging oldest-first hid every

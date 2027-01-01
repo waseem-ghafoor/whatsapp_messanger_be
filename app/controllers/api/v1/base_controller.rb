@@ -24,14 +24,8 @@ module Api
       end
 
       # The Organization the authenticated user is currently acting on behalf of.
-      # Defaults to the first organization the user owns (personal org).
       def current_organization
-        @current_organization ||= current_user
-          &.memberships
-          &.includes(:organization)
-          &.order(created_at: :asc)
-          &.first
-          &.organization
+        @current_organization ||= current_user&.current_organization
       end
 
       def current_membership

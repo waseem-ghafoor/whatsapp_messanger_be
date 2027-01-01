@@ -37,6 +37,11 @@ class Conversation < ApplicationRecord
     against: [ :contact_phone_number, :contact_name ],
     using: { tsearch: { prefix: true } }
 
+  REALTIME_ATTRIBUTES = %w[status snoozed_until priority assigned_user_id team_id contact_name metadata].freeze
+
+  after_update_commit -> { Realtime.conversation_changed(self) },
+                      if: -> { saved_changes.keys.intersect?(REALTIME_ATTRIBUTES) }
+
   validates :contact_phone_number, presence: true
   validate :assignees_belong_to_organization
 

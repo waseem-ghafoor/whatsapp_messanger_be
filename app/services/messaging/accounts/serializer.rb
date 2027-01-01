@@ -3,7 +3,7 @@ module Messaging
     class Serializer
       FIELDS = %w[
         id name channel provider phone_number display_name
-        status webhook_status token_expires_at connection_checked_at created_at
+        status last_error webhook_status token_expires_at connection_checked_at created_at
       ].freeze
 
       def self.call(account)

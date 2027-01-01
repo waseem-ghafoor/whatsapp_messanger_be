@@ -1,5 +1,9 @@
+# Redis, not async: most events come from the job worker (bin/jobs), and the
+# async adapter only reaches browsers connected to the same process.
 development:
-  adapter: async
+  adapter: redis
+  url: <%= ENV.fetch("REDIS_URL") { "redis://localhost:6379/1" } %>
+  channel_prefix: whatsappmessanger_be_development
 
 test:
   adapter: test

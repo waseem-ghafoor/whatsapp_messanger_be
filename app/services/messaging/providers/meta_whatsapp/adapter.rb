@@ -8,8 +8,11 @@ module Messaging
           phone_data = client.phone_number
           waba_data  = client.business_account
 
+          problem    = receiving_problem(phone_data)
+
           attrs = {
-            status:                :connected,
+            status:                problem ? :error : :connected,
+            last_error:            problem&.truncate(255),
             connection_checked_at: Time.current,
             display_name:          phone_data["verified_name"],
             phone_number:          phone_data["display_phone_number"]
@@ -20,6 +23,7 @@ module Messaging
           friendly = phone_data["verified_name"].presence || phone_data["display_phone_number"].presence
           attrs[:name] = friendly if friendly && account.placeholder_name?
           account.update!(attrs)
+          return Messaging::Result.failure(code: "NUMBER_NOT_ACTIVE", message: problem) if problem
 
           Messaging::SyncAccountAvatarJob.perform_later(account.id)
           Messaging::TemplateSyncJob.perform_later(account.id)
@@ -33,6 +37,21 @@ module Messaging
           account.update!(status: :error, last_error: e.message.truncate(255))
           Messaging::Result.failure(code: "META_API_ERROR", message: e.message)
         end
+
+        # Meta answers for a number that was never moved to the Cloud API, but
+        # delivers none of its messages to us.
+        def receiving_problem(phone_data)
+          platform = phone_data["platform_type"]
+          return if platform.blank? || platform == "CLOUD_API"
+
+          if phone_data["is_on_biz_app"]
+            "This number is still only in the WhatsApp Business phone app, so its messages don't reach the inbox. " \
+              "Connect it again and choose \"Keep using the phone app\"."
+          else
+            "This number isn't registered with WhatsApp's Cloud API yet, so its messages don't reach the inbox. Connect it again to register it."
+          end
+        end
+        private :receiving_problem
 
         def profile_picture_url
           Client.new(credentials).business_profile_picture_url

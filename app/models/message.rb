@@ -5,6 +5,10 @@ class Message < ApplicationRecord
   has_one :broadcast_recipient, dependent: :nullify
 
   after_update_commit :sync_broadcast_recipient, if: :saved_change_to_status?
+  after_commit :push_realtime, on: %i[create update]
+
+  # Set while importing old messages, so browsers aren't told about each one.
+  attr_accessor :skip_realtime
 
   MEDIA_TYPES = %w[image audio video document].freeze
 
@@ -49,6 +53,14 @@ class Message < ApplicationRecord
   end
 
   private
+
+  # Inbound messages are pushed by ProcessInboundEvent instead, once their
+  # media and the conversation's unread count are saved too.
+  def push_realtime
+    return if skip_realtime
+
+    Realtime.message_changed(self) if previously_new_record? ? outbound? : saved_change_to_status?
+  end
 
   def sync_broadcast_recipient
     broadcast_recipient&.sync_from_message!(self)

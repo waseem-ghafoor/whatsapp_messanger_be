@@ -5,7 +5,8 @@ module Webhooks
     class WhatsappController < ActionController::API
       # WA-008: Abuse protection — cap body size and reject unsigned requests
       # before any DB write.  Both checks are intentionally cheap.
-      MAX_BODY_BYTES = 524_288 # 512 KiB
+      # Meta sends up to 3 MB; chat history from the phone app gets that big.
+      MAX_BODY_BYTES = 3_145_728
 
       before_action :check_body_size, only: :create
       before_action :reject_unsigned,  only: :create

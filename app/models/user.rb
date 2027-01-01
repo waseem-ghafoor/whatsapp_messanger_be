@@ -54,6 +54,12 @@ class User < ApplicationRecord
          .merge("name" => full_name, "confirmed" => confirmed?)
   end
 
+  # The organization the user is acting on behalf of: the first they joined
+  # (normally their personal one).
+  def current_organization
+    memberships.includes(:organization).order(created_at: :asc).first&.organization
+  end
+
   def create_personal_organization!
     organization = Organization.create!(name: "Personal — #{full_name.presence || email}")
     memberships.create!(organization: organization, role: "owner")

@@ -29,6 +29,13 @@ module WhatsappmessangerBe
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
 
+    # Under /api so the same proxy rule serves it. Only our own frontends may
+    # open the socket.
+    config.action_cable.mount_path = "/api/cable"
+    config.action_cable.allowed_request_origins =
+      [ ENV.fetch("ALLOW_CORS", "http://localhost:5173"), ENV["FRONTEND_URL"] ]
+        .compact.flat_map { |v| v.split(",") }.map { |o| o.strip.delete_suffix("/") }.reject(&:empty?).uniq
+
     # Devise/Warden write to the session while devise_token_auth signs a user
     # in for each request, and api_only strips the session middleware — every
     # authenticated request would fail with DisabledSessionError. Auth itself

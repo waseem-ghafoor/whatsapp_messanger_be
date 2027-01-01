@@ -76,6 +76,9 @@ Rails.application.configure do
 
   # Allow ngrok tunnels so Meta webhooks and Facebook Login can reach the
   # local server (Rails blocks unknown Host headers by default in development).
+  config.action_cable.allowed_request_origins +=
+    [ %r{\Ahttp://(localhost|127\.0\.0\.1):\d+\z}, %r{\Ahttps://[a-z0-9-]+\.ngrok-free\.(dev|app)\z} ]
+
   config.hosts << ".ngrok-free.dev"
   config.hosts << ".ngrok-free.app"
 end

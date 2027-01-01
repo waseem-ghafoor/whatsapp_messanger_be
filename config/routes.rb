@@ -40,6 +40,14 @@ Rails.application.routes.draw do
       get "auth/google", to: "auth/google#show"
       post "auth/google", to: "auth/google#create"
       get "stats", to: "stats#show"
+
+      # Live updates: token for the WebSocket at /api/cable, and the bell
+      post "cable_token", to: "cable_tokens#create"
+      resources :notifications, only: %i[index] do
+        patch :read, on: :member
+        post  :read_all, on: :collection
+      end
+
       get "users/me", to: "users#show"
       patch "users/me", to: "users#update"
       patch "users/me/password", to: "users#update_password"

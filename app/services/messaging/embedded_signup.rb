@@ -7,7 +7,6 @@ module Messaging
   # fetches WABA / phone-number metadata and creates a MessagingAccount.
   class EmbeddedSignup
     TOKEN_EXCHANGE_URL = "https://graph.facebook.com/oauth/access_token".freeze
-    GRAPH_BASE         = "https://graph.facebook.com".freeze
     HTTP_TIMEOUT       = 10
 
     # Facebook's "redirect_uri mismatch" subcode for code exchanges.
@@ -77,14 +76,7 @@ module Messaging
         )
       end
 
-      adapter = Messaging::Registry.for("meta_whatsapp").tap { |a| a.account = account }
-      check   = adapter.connection_check
-      return check if check.failure?
-
-      register_phone_number(access_token)
-      subscribe_waba(access_token)
-
-      Messaging::Result.success(account.reload)
+      activate(account, access_token)
     rescue ActiveRecord::RecordNotUnique
       Messaging::Result.failure(
         code:    "PHONE_NUMBER_TAKEN",
@@ -110,11 +102,44 @@ module Messaging
         status:           "pending",
         last_error:       nil
       )
+      activate(account, access_token)
+    end
+
+    # Turns on message delivery, then checks that Meta agrees it is on.
+    def activate(account, access_token)
+      number     = phone_number_state(access_token)
+      on_cloud   = number["platform_type"] == "CLOUD_API"
+      on_phone   = number["is_on_biz_app"]
+      with_phone = on_cloud && on_phone
+
+      # Never register a number that is in use in the phone app: Meta has
+      # already registered a shared one, and for any other it could cut the phone off.
+      register_phone_number(access_token) unless on_phone || (on_cloud && number["status"] == "CONNECTED")
+      subscribe_error = subscribe_waba(access_token)
+
       check = account.adapter.connection_check
       return check if check.failure?
 
-      subscribe_waba(access_token)
+      if subscribe_error
+        account.update!(webhook_status: :failing, last_error: "Webhook subscription failed: #{subscribe_error}".truncate(255))
+      end
+      request_phone_app_sync(access_token) if with_phone
       Messaging::Result.success(account.reload)
+    end
+
+    def phone_number_state(access_token)
+      Graph.get("/#{@phone_number_id}", { fields: "platform_type,status,is_on_biz_app" }, access_token)
+    rescue StandardError => e
+      Rails.logger.warn("[EmbeddedSignup] number state raised #{e.class}: #{e.message}")
+      {}
+    end
+
+    # Asks for the phone's contacts and chat history, which then arrive as
+    # webhooks. Meta allows each once, within 24 hours of connecting.
+    def request_phone_app_sync(access_token)
+      %w[smb_app_state_sync history].each do |type|
+        post_to_meta("/#{@phone_number_id}/smb_app_data", { messaging_product: "whatsapp", sync_type: type }, access_token)
+      end
     end
 
     def credentials_json(access_token)
@@ -205,28 +230,27 @@ module Messaging
       { error: "Missing configuration: #{e.message}" }
     end
 
-    # Register the phone number for Cloud API messaging (best-effort).
+    # Register the phone number for Cloud API messaging. A failure is logged;
+    # the connection check then reports it if the number can't receive.
     def register_phone_number(access_token)
-      uri = URI("#{GRAPH_BASE}/#{api_version}/#{@phone_number_id}/register")
-      req = Net::HTTP::Post.new(uri)
-      req["Authorization"] = "Bearer #{access_token}"
-      req["Content-Type"]  = "application/json"
-      req.body = { messaging_product: "whatsapp", pin: "000000" }.to_json
-      perform_http(uri, req)
-    rescue StandardError
-      # Non-fatal — the phone may already be registered or require a real PIN.
+      post_to_meta("/#{@phone_number_id}/register", { messaging_product: "whatsapp", pin: "000000" }, access_token)
     end
 
-    # Subscribe the app to the WABA's messages webhook (best-effort).
+    # Subscribe the app to the WABA's webhooks.
     def subscribe_waba(access_token)
-      uri = URI("#{GRAPH_BASE}/#{api_version}/#{@waba_id}/subscribed_apps")
-      req = Net::HTTP::Post.new(uri)
-      req["Authorization"] = "Bearer #{access_token}"
-      req["Content-Type"]  = "application/json"
-      req.body = {}.to_json
-      perform_http(uri, req)
-    rescue StandardError
-      # Non-fatal.
+      post_to_meta("/#{@waba_id}/subscribed_apps", {}, access_token)
+    end
+
+    # Returns Meta's error message, or nil when the call worked.
+    def post_to_meta(path, body, access_token)
+      response = Graph.post(path, body, access_token)
+      return if response["error"].blank?
+
+      Rails.logger.warn("[EmbeddedSignup] POST #{path} #{body[:sync_type]} error=#{response['error'].inspect}")
+      Graph.error_message(response, "Meta refused the request.")
+    rescue StandardError => e
+      Rails.logger.warn("[EmbeddedSignup] POST #{path} raised #{e.class}: #{e.message}")
+      "Could not reach Meta."
     end
 
     def perform_http(uri, req)
@@ -235,10 +259,6 @@ module Messaging
       http.open_timeout = 5
       http.read_timeout = HTTP_TIMEOUT
       http.request(req)
-    end
-
-    def api_version
-      ENV.fetch("META_GRAPH_API_VERSION")
     end
   end
 end

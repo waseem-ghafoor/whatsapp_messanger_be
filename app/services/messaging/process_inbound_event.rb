@@ -19,6 +19,10 @@ module Messaging
         process_status
       when Providers::MetaWhatsapp::WebhookParser::ParsedTemplateUpdate
         process_template_update
+      when Providers::MetaWhatsapp::WebhookParser::ParsedThread,
+           Providers::MetaWhatsapp::WebhookParser::ParsedAppContacts,
+           Providers::MetaWhatsapp::WebhookParser::ParsedAppDisconnect
+        ProcessAppItem.call(@event, @parsed)
       else
         @event.update!(status: :ignored, error_message: "Unknown parsed item type: #{@parsed.class}")
       end
@@ -73,7 +77,11 @@ module Messaging
 
       @event.update!(status: :processed, processed_at: Time.current)
 
-      Messaging::Events::Publish.call("message.received", message) if message.previously_new_record?
+      return unless message.previously_new_record?
+
+      Realtime.message_changed(message)
+      Notifications::MessageReceived.call(message)
+      Messaging::Events::Publish.call("message.received", message)
     end
 
     def process_status

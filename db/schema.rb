@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2027_01_02_000001) do
+ActiveRecord::Schema[8.0].define(version: 2027_01_02_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -561,6 +561,23 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_02_000001) do
     t.index ["user_id"], name: "index_messaging_accounts_on_user_id"
   end
 
+  create_table "notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "user_id", null: false
+    t.uuid "conversation_id", null: false
+    t.uuid "message_id", null: false
+    t.string "kind", default: "message_received", null: false
+    t.datetime "read_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_notifications_on_conversation_id"
+    t.index ["message_id"], name: "index_notifications_on_message_id"
+    t.index ["organization_id"], name: "index_notifications_on_organization_id"
+    t.index ["user_id", "message_id"], name: "index_notifications_on_user_id_and_message_id", unique: true
+    t.index ["user_id", "organization_id", "created_at"], name: "idx_on_user_id_organization_id_created_at_98ef15da78"
+    t.index ["user_id", "organization_id"], name: "index_notifications_unread", where: "(read_at IS NULL)"
+  end
+
   create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -913,6 +930,10 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_02_000001) do
   add_foreign_key "messages", "messaging_accounts", on_delete: :cascade
   add_foreign_key "messaging_accounts", "organizations", on_delete: :restrict
   add_foreign_key "messaging_accounts", "users", on_delete: :restrict
+  add_foreign_key "notifications", "conversations", on_delete: :cascade
+  add_foreign_key "notifications", "messages", on_delete: :cascade
+  add_foreign_key "notifications", "organizations", on_delete: :cascade
+  add_foreign_key "notifications", "users", on_delete: :cascade
   add_foreign_key "provider_webhook_events", "messaging_accounts", on_delete: :nullify
   add_foreign_key "routing_rules", "organizations"
   add_foreign_key "scheduled_messages", "conversations"
