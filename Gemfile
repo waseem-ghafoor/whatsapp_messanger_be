@@ -31,7 +31,7 @@ gem "rswag-api"
 gem "rswag-ui"
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.3"
 
 # Active Storage on Cloudflare R2 (S3-compatible) — see config/storage.yml
 gem "aws-sdk-s3", require: false
