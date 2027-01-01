@@ -25,7 +25,7 @@ module OpenApi
 
       before_action :authenticate_api_token!
 
-      rate_limit to: -> { ENV.fetch("API_RATE_LIMIT_PER_MINUTE", "120").to_i },
+      rate_limit to: ENV.fetch("API_RATE_LIMIT_PER_MINUTE", "120").to_i,
                  within: 1.minute,
                  by: -> { current_api_token&.id || request.remote_ip },
                  with: -> { render_api_error(code: RATE_LIMITED, message: "Too many requests.", status: :too_many_requests) }
