@@ -16,7 +16,7 @@ gem "pundit", "~> 2.5"
 gem "will_paginate", "~> 4.0"
 gem "csv"
 # json 3.x dropped the quirks_mode option ActiveSupport 8.0 still passes to JSON.parse.
-gem "json", "~> 2.21"
+gem "json", "~> 3.3"
 
 gem "dotenv-rails"
 gem "rack-cors"
