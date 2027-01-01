@@ -1,7 +1,9 @@
 module Api
   module V1
     class WhatsappAccountsController < Api::V1::BaseController
-      before_action :set_account, only: %i[show update destroy test_connection]
+      include RemovesMessagingAccount
+
+      before_action :set_account, only: %i[show update destroy remove test_connection]
 
       def index
         accounts = policy_scope(MessagingAccount).whatsapp

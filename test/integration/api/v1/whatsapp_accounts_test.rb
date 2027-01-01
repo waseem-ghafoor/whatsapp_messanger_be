@@ -93,6 +93,47 @@ class Api::V1::WhatsappAccountsTest < ActionDispatch::IntegrationTest
     assert_equal msg_count, @account.messages.count
   end
 
+  # ── Remove ──────────────────────────────────────────────────────────────────
+
+  test "DELETE remove deletes the account with all its history but keeps contacts" do
+    org          = @account.organization
+    contact      = org.contacts.create!(name: "Kept", phone_number: "+923009876543", opted_in: true)
+    conversation = @account.conversations.create!(contact: contact, contact_phone_number: contact.phone_number)
+    message      = conversation.messages.create!(messaging_account: @account, direction: :inbound, status: :received,
+                                                 provider: @account.provider, message_type: :image)
+    medium = MessageMedium.create!(message: message)
+    medium.file.attach(io: StringIO.new("img"), filename: "a.png", content_type: "image/png")
+    conversation.internal_notes.create!(user: @owner, body: "note")
+    conversation.status_events.create!(user: @owner, to_status: "open")
+    conversation.scheduled_messages.create!(user: @owner, body: "later", scheduled_at: 1.day.from_now)
+    conversation.labelings.create!(label: org.labels.create!(name: "VIP"))
+    broadcast = Broadcast.create!(organization: org, user: @owner, messaging_account: @account,
+                                  message_template: message_templates(:approved_template), name: "Sale")
+    broadcast.broadcast_recipients.create!(contact: contact, message: message)
+    ProviderWebhookEvent.create!(provider: @account.provider, messaging_account: @account, received_at: Time.current)
+
+    delete "/api/v1/whatsapp_accounts/#{@account.id}/remove", headers: auth_headers_for(@owner)
+    assert_response :ok, response.body
+
+    refute MessagingAccount.exists?(@account.id)
+    [ Conversation, Message, MessageTemplate, Broadcast, ProviderWebhookEvent ].each do |model|
+      assert_empty model.where(messaging_account_id: @account.id), model.name
+    end
+    [ InternalNote, ConversationStatusEvent, ScheduledMessage ].each do |model|
+      assert_empty model.where(conversation_id: conversation.id), model.name
+    end
+    assert_empty Labeling.where(labelable_id: conversation.id)
+    refute MessageMedium.exists?(medium.id)
+    assert Contact.exists?(contact.id)
+    assert MessagingAccount.exists?(messaging_accounts(:intruder_account).id)
+  end
+
+  test "DELETE remove returns 403 for intruder" do
+    delete "/api/v1/whatsapp_accounts/#{@account.id}/remove", headers: auth_headers_for(@intruder)
+    assert_response :forbidden
+    assert MessagingAccount.exists?(@account.id)
+  end
+
   # ── Send message ────────────────────────────────────────────────────────────
 
   test "POST messages creates pending message and enqueues job" do

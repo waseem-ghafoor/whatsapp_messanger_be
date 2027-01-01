@@ -56,6 +56,7 @@ Rails.application.routes.draw do
 
       resources :telegram_accounts, only: %i[index show create update destroy] do
         member do
+          delete :remove
           post :test_connection
           post :setup_webhook
         end
@@ -63,6 +64,7 @@ Rails.application.routes.draw do
 
       resources :whatsapp_accounts, only: %i[index show create update destroy] do
         member do
+          delete :remove
           post :test_connection
         end
         resources :messages, only: %i[create],
@@ -79,12 +81,14 @@ Rails.application.routes.draw do
 
       resources :messenger_accounts, only: %i[index show create update destroy] do
         member do
+          delete :remove
           post :test_connection
         end
       end
 
       resources :instagram_accounts, only: %i[index show create update destroy] do
         member do
+          delete :remove
           post :test_connection
         end
       end

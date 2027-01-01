@@ -4,6 +4,7 @@ class MessagingAccountPolicy < ApplicationPolicy
   def show?             = owned?
   def update?           = owned?
   def destroy?          = owned?
+  def remove?           = owned?
   def test_connection?  = owned?
   def setup_webhook?    = owned?
 
