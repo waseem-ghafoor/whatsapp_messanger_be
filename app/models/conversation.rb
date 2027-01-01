@@ -4,8 +4,10 @@ class Conversation < ApplicationRecord
   belongs_to :messaging_account
   belongs_to :contact, optional: true
   belongs_to :assigned_user, class_name: "User", optional: true
+  belongs_to :team, optional: true
   belongs_to :sla_policy, optional: true
   has_many   :messages, dependent: :destroy
+  has_many   :status_events, class_name: "ConversationStatusEvent", dependent: :destroy
   has_many   :internal_notes, dependent: :destroy
   has_many   :scheduled_messages, dependent: :destroy
   has_many   :labelings, as: :labelable, dependent: :destroy
@@ -36,11 +38,13 @@ class Conversation < ApplicationRecord
     using: { tsearch: { prefix: true } }
 
   validates :contact_phone_number, presence: true
+  validate :assignees_belong_to_organization
 
   scope :for_owner, ->(org) {
     joins(:messaging_account).where(messaging_accounts: { organization: org })
   }
   scope :assigned_to, ->(user) { where(assigned_user: user) }
+  scope :for_team, ->(team_id) { where(team_id: team_id) }
   scope :unassigned, -> { where(assigned_user_id: nil) }
   scope :with_label, ->(label_id) {
     joins(:labelings).where(labelings: { label_id: label_id })
@@ -65,6 +69,18 @@ class Conversation < ApplicationRecord
     fetched.blank? || Time.zone.parse(fetched) < PROFILE_TTL.ago
   end
 
+  def assignees_belong_to_organization
+    org_id = messaging_account&.organization_id
+    return unless org_id
+
+    if assigned_user_id.present? && !Membership.exists?(organization_id: org_id, user_id: assigned_user_id)
+      errors.add(:assigned_user, "is not a member of this organization")
+    end
+    if team_id.present? && !Team.exists?(id: team_id, organization_id: org_id)
+      errors.add(:team, "does not belong to this organization")
+    end
+  end
+
   def owned_by?(org)
     messaging_account.owned_by?(org)
   end
@@ -78,15 +94,46 @@ class Conversation < ApplicationRecord
     update!(attrs)
   end
 
-  def resolve!
-    update!(status: :resolved, resolved_at: Time.current)
+  def resolve!(by: nil)
+    change_status!(:resolved, by: by)
   end
 
-  def reopen!
-    update!(status: :open, resolved_at: nil)
+  def reopen!(by: nil, reason: nil)
+    change_status!(:open, by: by, reason: reason)
   end
 
-  def snooze_until!(time)
-    update!(status: :snoozed, snoozed_until: time)
+  def snooze_until!(time, by: nil)
+    change_status!(:snoozed, by: by, snoozed_until: time)
+  end
+
+  # Single entry point for status transitions: keeps resolved_at/snoozed_until
+  # consistent and records who/when as a ConversationStatusEvent.
+  def change_status!(new_status, by: nil, snoozed_until: nil, reason: nil)
+    new_status = new_status.to_s
+    old_status = status
+    return self if old_status == new_status && (new_status != "snoozed" || self.snoozed_until == snoozed_until)
+
+    transaction do
+      update!(
+        status:        new_status,
+        resolved_at:   new_status == "resolved" ? Time.current : nil,
+        snoozed_until: new_status == "snoozed" ? snoozed_until : nil
+      )
+      status_events.create!(user: by, from_status: old_status, to_status: new_status,
+                            reason: reason, snoozed_until: self.snoozed_until)
+    end
+    self
+  end
+
+  # Customer wrote in: anything but open (and archived) goes back to open.
+  def reopen_for_inbound!
+    return unless resolved? || snoozed? || pending?
+    reopen!(reason: "inbound_message")
+  end
+
+  def self.reopen_due_snoozed!
+    where(status: "snoozed").where("snoozed_until <= ?", Time.current).find_each do |c|
+      c.reopen!(reason: "snooze_expired")
+    end
   end
 end

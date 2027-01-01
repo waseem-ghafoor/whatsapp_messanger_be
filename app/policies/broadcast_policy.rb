@@ -3,9 +3,13 @@ class BroadcastPolicy < ApplicationPolicy
   def show?    = owned?
   def create?  = !viewer?
   def update?  = !viewer? && owned? && record.draft?
-  def destroy? = !viewer? && owned? && (record.draft? || record.cancelled?)
+  def destroy? = !viewer? && owned? && (record.draft? || record.cancelled? || record.completed?)
   def launch?  = !viewer? && owned? && record.draft?
-  def cancel?  = !viewer? && owned? && %w[draft scheduled].include?(record.status)
+  def pause?   = !viewer? && owned? && (record.running? || record.scheduled?)
+  def resume?  = !viewer? && owned? && record.paused?
+  def cancel?  = !viewer? && owned? && %w[draft scheduled running paused].include?(record.status)
+  def preview? = owned?
+  def audience_preview? = true
 
   class Scope < ApplicationPolicy::Scope
     def resolve

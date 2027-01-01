@@ -37,7 +37,7 @@ module Api
       end
 
       def rule_params
-        params.require(:routing_rule).permit(:name, :priority, :active, conditions: [], action: {})
+        params.require(:routing_rule).permit(:name, :priority, :active, conditions: %i[field value], action: {})
       end
 
       def serialize(rule)

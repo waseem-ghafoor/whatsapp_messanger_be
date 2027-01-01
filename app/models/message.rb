@@ -2,6 +2,9 @@ class Message < ApplicationRecord
   belongs_to :conversation
   belongs_to :messaging_account
   has_one :message_medium, dependent: :destroy
+  has_one :broadcast_recipient, dependent: :nullify
+
+  after_update_commit :sync_broadcast_recipient, if: :saved_change_to_status?
 
   MEDIA_TYPES = %w[image audio video document].freeze
 
@@ -46,6 +49,10 @@ class Message < ApplicationRecord
   end
 
   private
+
+  def sync_broadcast_recipient
+    broadcast_recipient&.sync_from_message!(self)
+  end
 
   def update_column_or_save(new_status)
     self.status = new_status

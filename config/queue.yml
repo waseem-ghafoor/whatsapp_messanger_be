@@ -15,6 +15,11 @@ default: &default
       threads: 10
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
       polling_interval: 0.5
+    # WA-019: one thread so a campaign's batches run one at a time.
+    - queues: "broadcasts"
+      threads: 1
+      processes: 1
+      polling_interval: 1
 
 development:
   <<: *default

@@ -1,0 +1,56 @@
+draft_template:
+  id: "50000000-0000-0000-0000-000000000001"
+  messaging_account_id: "10000000-0000-0000-0000-000000000001"
+  organization_id: "A0000000-0000-0000-0000-000000000001"
+  name: "order_confirmation"
+  language: "en"
+  category: "marketing"
+  status: "draft"
+  parameter_format: "positional"
+  components:
+    - type: "BODY"
+      text: "Hello {{1}}, your order is ready!"
+      example:
+        body_text:
+          - ["Alice"]
+  edit_count_30d: 0
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
+
+approved_template:
+  id: "50000000-0000-0000-0000-000000000002"
+  messaging_account_id: "10000000-0000-0000-0000-000000000001"
+  organization_id: "A0000000-0000-0000-0000-000000000001"
+  name: "welcome_msg"
+  language: "en"
+  category: "marketing"
+  status: "approved"
+  provider_id: "meta-provider-id-123"
+  parameter_format: "positional"
+  components:
+    - type: "BODY"
+      text: "Welcome {{1}}!"
+      example:
+        body_text:
+          - ["Bob"]
+  edit_count_30d: 0
+  approved_at: 2026-01-01 00:00:00
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00
+
+rejected_template:
+  id: "50000000-0000-0000-0000-000000000003"
+  messaging_account_id: "10000000-0000-0000-0000-000000000001"
+  organization_id: "A0000000-0000-0000-0000-000000000001"
+  name: "promo_summer"
+  language: "en"
+  category: "marketing"
+  status: "rejected"
+  rejection_reason: "PROMOTIONAL_CONTENT"
+  parameter_format: "positional"
+  components:
+    - type: "BODY"
+      text: "Get 50% off!"
+  edit_count_30d: 0
+  created_at: 2026-01-01 00:00:00
+  updated_at: 2026-01-01 00:00:00

@@ -8,14 +8,21 @@ module Messaging
           phone_data = client.phone_number
           waba_data  = client.business_account
 
-          account.update!(
+          attrs = {
             status:                :connected,
             connection_checked_at: Time.current,
             display_name:          phone_data["verified_name"],
             phone_number:          phone_data["display_phone_number"]
-          )
+          }
+          # Replace the generic "WhatsApp Account" with the business name Meta
+          # shows on the number (or the number itself), so accounts can be told
+          # apart. A name the user chose is never overwritten.
+          friendly = phone_data["verified_name"].presence || phone_data["display_phone_number"].presence
+          attrs[:name] = friendly if friendly && account.placeholder_name?
+          account.update!(attrs)
 
           Messaging::SyncAccountAvatarJob.perform_later(account.id)
+          Messaging::TemplateSyncJob.perform_later(account.id)
 
           Messaging::Result.success(
             display_phone_number: phone_data["display_phone_number"],

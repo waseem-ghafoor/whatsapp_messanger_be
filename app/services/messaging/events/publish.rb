@@ -5,8 +5,8 @@ module Messaging
     module Publish
       def self.call(name, message)
         Rails.logger.info(
-          "[messaging.event] event=#{name} message_id=#{message.id} " \
-          "account_id=#{message.messaging_account_id} direction=#{message.direction}"
+          "[messaging.event] event=#{name} #{message.class.name.underscore}_id=#{message.id} " \
+          "account_id=#{message.try(:messaging_account_id)} direction=#{message.try(:direction)}"
         )
 
         # WA-005: Dispatcher registered via initializer; WA-004 code is never touched.

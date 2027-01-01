@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_06_000004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -153,7 +153,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
     t.string "error_message"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "variables", default: {}, null: false
+    t.datetime "sent_at"
+    t.datetime "delivered_at"
+    t.datetime "read_at"
     t.index ["broadcast_id", "contact_id"], name: "index_broadcast_recipients_on_broadcast_id_and_contact_id", unique: true
+    t.index ["broadcast_id", "status"], name: "index_broadcast_recipients_on_broadcast_id_and_status"
     t.index ["broadcast_id"], name: "index_broadcast_recipients_on_broadcast_id"
     t.index ["contact_id"], name: "index_broadcast_recipients_on_contact_id"
     t.index ["message_id"], name: "index_broadcast_recipients_on_message_id"
@@ -174,8 +179,16 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
     t.integer "failed_count", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "message_template_id"
+    t.integer "delivered_count", default: 0, null: false
+    t.integer "read_count", default: 0, null: false
+    t.integer "skipped_count", default: 0, null: false
+    t.string "pause_reason"
+    t.datetime "paused_at"
+    t.index ["message_template_id"], name: "index_broadcasts_on_message_template_id"
     t.index ["messaging_account_id"], name: "index_broadcasts_on_messaging_account_id"
     t.index ["organization_id"], name: "index_broadcasts_on_organization_id"
+    t.index ["status", "scheduled_at"], name: "index_broadcasts_on_status_and_scheduled_at"
     t.index ["user_id"], name: "index_broadcasts_on_user_id"
   end
 
@@ -230,6 +243,20 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
     t.index ["tags"], name: "index_contacts_on_tags", using: :gin
   end
 
+  create_table "conversation_status_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "conversation_id", null: false
+    t.uuid "user_id"
+    t.string "from_status"
+    t.string "to_status", null: false
+    t.string "reason"
+    t.datetime "snoozed_until"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id", "created_at"], name: "idx_on_conversation_id_created_at_c4cb516bd5"
+    t.index ["conversation_id"], name: "index_conversation_status_events_on_conversation_id"
+    t.index ["user_id"], name: "index_conversation_status_events_on_user_id"
+  end
+
   create_table "conversations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "messaging_account_id", null: false
     t.string "contact_phone_number", null: false
@@ -249,12 +276,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
     t.uuid "sla_policy_id"
     t.datetime "first_response_at"
     t.datetime "sla_breach_at"
+    t.uuid "team_id"
     t.index ["assigned_user_id"], name: "index_conversations_on_assigned_user_id"
     t.index ["contact_id"], name: "index_conversations_on_contact_id"
     t.index ["messaging_account_id", "contact_phone_number"], name: "index_conversations_on_account_and_contact", unique: true
     t.index ["messaging_account_id", "last_message_at"], name: "index_conversations_on_account_last_message", order: { last_message_at: :desc }
     t.index ["messaging_account_id"], name: "index_conversations_on_messaging_account_id"
     t.index ["sla_policy_id"], name: "index_conversations_on_sla_policy_id"
+    t.index ["snoozed_until"], name: "index_conversations_on_snoozed_until_snoozed", where: "((status)::text = 'snoozed'::text)"
+    t.index ["team_id"], name: "index_conversations_on_team_id"
   end
 
   create_table "customers", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -276,6 +306,23 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
     t.index ["user_id", "email"], name: "index_customers_on_user_id_and_email"
     t.index ["user_id", "name"], name: "index_customers_on_user_id_and_name"
     t.index ["user_id"], name: "index_customers_on_user_id"
+  end
+
+  create_table "domain_checks", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "checker", null: false
+    t.string "domain", null: false
+    t.jsonb "options", default: {}, null: false
+    t.string "status", default: "pending", null: false
+    t.jsonb "result"
+    t.string "error_message"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_domain_checks_on_created_at"
+    t.index ["user_id", "created_at"], name: "index_domain_checks_on_user_id_and_created_at"
+    t.index ["user_id"], name: "index_domain_checks_on_user_id"
   end
 
   create_table "email_verification_batches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -440,8 +487,19 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "organization_id"
-    t.string "status", default: "pending"
+    t.string "status", default: "draft"
     t.string "provider_id"
+    t.string "parameter_format", default: "positional", null: false
+    t.string "sub_category"
+    t.string "rejection_reason"
+    t.string "quality_score"
+    t.string "previous_category"
+    t.datetime "submitted_at"
+    t.datetime "approved_at"
+    t.datetime "last_edited_at"
+    t.integer "edit_count_30d", default: 0, null: false
+    t.uuid "created_by_id"
+    t.index ["created_by_id"], name: "index_message_templates_on_created_by_id"
     t.index ["messaging_account_id", "name", "language"], name: "index_message_templates_on_account_name_language", unique: true
     t.index ["messaging_account_id"], name: "index_message_templates_on_messaging_account_id"
     t.index ["organization_id"], name: "index_message_templates_on_organization_id"
@@ -712,6 +770,27 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "team_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "team_id", null: false
+    t.uuid "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["team_id", "user_id"], name: "index_team_memberships_on_team_id_and_user_id", unique: true
+    t.index ["team_id"], name: "index_team_memberships_on_team_id"
+    t.index ["user_id"], name: "index_team_memberships_on_user_id"
+  end
+
+  create_table "teams", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "name", null: false
+    t.string "assignment_strategy", default: "manual", null: false
+    t.uuid "last_assigned_user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "name"], name: "index_teams_on_organization_id_and_name", unique: true
+    t.index ["organization_id"], name: "index_teams_on_organization_id"
+  end
+
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "provider", default: "email", null: false
     t.string "uid", default: "", null: false
@@ -797,17 +876,22 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
   add_foreign_key "broadcast_recipients", "broadcasts"
   add_foreign_key "broadcast_recipients", "contacts"
   add_foreign_key "broadcast_recipients", "messages"
+  add_foreign_key "broadcasts", "message_templates"
   add_foreign_key "broadcasts", "messaging_accounts"
   add_foreign_key "broadcasts", "organizations"
   add_foreign_key "broadcasts", "users"
   add_foreign_key "business_profiles", "users"
   add_foreign_key "canned_responses", "organizations"
   add_foreign_key "contacts", "organizations"
+  add_foreign_key "conversation_status_events", "conversations"
+  add_foreign_key "conversation_status_events", "users"
   add_foreign_key "conversations", "contacts"
   add_foreign_key "conversations", "messaging_accounts", on_delete: :cascade
   add_foreign_key "conversations", "sla_policies"
+  add_foreign_key "conversations", "teams", on_delete: :nullify
   add_foreign_key "conversations", "users", column: "assigned_user_id"
   add_foreign_key "customers", "users"
+  add_foreign_key "domain_checks", "users", on_delete: :cascade
   add_foreign_key "email_verification_batches", "api_keys", on_delete: :nullify
   add_foreign_key "email_verification_batches", "users", on_delete: :cascade
   add_foreign_key "email_verifications", "email_verification_batches", on_delete: :cascade
@@ -824,6 +908,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
   add_foreign_key "message_media", "messages", on_delete: :cascade
   add_foreign_key "message_templates", "messaging_accounts", on_delete: :cascade
   add_foreign_key "message_templates", "organizations"
+  add_foreign_key "message_templates", "users", column: "created_by_id"
   add_foreign_key "messages", "conversations", on_delete: :cascade
   add_foreign_key "messages", "messaging_accounts", on_delete: :cascade
   add_foreign_key "messaging_accounts", "organizations", on_delete: :restrict
@@ -841,6 +926,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_100000) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "team_memberships", "teams", on_delete: :cascade
+  add_foreign_key "team_memberships", "users", on_delete: :cascade
+  add_foreign_key "teams", "organizations"
   add_foreign_key "webhook_deliveries", "email_verification_batches", on_delete: :cascade
   add_foreign_key "webhook_endpoints", "users", on_delete: :cascade
   add_foreign_key "webhook_events", "api_applications", on_delete: :cascade

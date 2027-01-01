@@ -40,6 +40,28 @@ class Messaging::ConnectAccountTest < ActiveSupport::TestCase
     assert_equal "My Biz",    account.display_name
   end
 
+  test "names an unnamed account after the number's verified business name" do
+    result = Messaging::ConnectAccount.call(
+      user:         @user,
+      organization: @org,
+      params:       { credentials: VALID_CREDS }
+    )
+
+    assert result.success?
+    assert_equal "My Biz", result.data.name
+  end
+
+  test "keeps a name the user chose" do
+    result = Messaging::ConnectAccount.call(
+      user:         @user,
+      organization: @org,
+      params:       { name: "Sales line", credentials: VALID_CREDS }
+    )
+
+    assert result.success?
+    assert_equal "Sales line", result.data.name
+  end
+
   test "returns failure for missing credentials" do
     result = Messaging::ConnectAccount.call(
       user:         @user,

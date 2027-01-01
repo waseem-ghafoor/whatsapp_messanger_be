@@ -6,6 +6,7 @@ class Organization < ApplicationRecord
   has_many :contacts,          dependent: :destroy
   has_many :labels,            dependent: :destroy
   has_many :canned_responses,  dependent: :destroy
+  has_many :teams,             dependent: :destroy
   has_many :routing_rules,     dependent: :destroy
   has_many :sla_policies,      dependent: :destroy
   has_many :broadcasts,        dependent: :destroy

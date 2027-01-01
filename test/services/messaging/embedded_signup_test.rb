@@ -157,6 +157,59 @@ class Messaging::EmbeddedSignupTest < ActiveSupport::TestCase
     assert_equal FAKE_WABA_ID, result.data.external_account_id
   end
 
+  test "asks the customer to choose when the token has several numbers" do
+    stub_request(:get, /graph.facebook.com.*debug_token/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: {
+        data: { granular_scopes: [
+          { scope: "whatsapp_business_management", target_ids: [ "TESTWABA", FAKE_WABA_ID ] },
+          { scope: "whatsapp_business_messaging",  target_ids: [ FAKE_WABA_ID ] }
+        ] }
+      }.to_json)
+    stub_request(:get, /graph.facebook.com.*TESTWABA\?/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                 body: { id: "TESTWABA", name: "Test WhatsApp Business Account" }.to_json)
+    stub_request(:get, /graph.facebook.com.*TESTWABA\/phone_numbers/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                 body: { data: [ { id: "TESTPN", display_phone_number: "+1 555-171-7557", verified_name: "Test Number" } ] }.to_json)
+    stub_request(:get, /graph.facebook.com.*#{FAKE_WABA_ID}\/phone_numbers/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                 body: { data: [ { id: FAKE_PN_ID, display_phone_number: "+92 300 9876543", verified_name: "Signup Biz" } ] }.to_json)
+
+    assert_no_difference -> { MessagingAccount.count } do
+      result = Messaging::EmbeddedSignup.call(
+        user: @user, organization: @org, code: FAKE_CODE, waba_id: "", phone_number_id: ""
+      )
+
+      assert result.failure?
+      assert_equal "CHOOSE_NUMBER", result.code
+      candidates = result.details[:candidates]
+      assert_equal [ "TESTPN", FAKE_PN_ID ], candidates.map { |c| c[:phone_number_id] }
+      assert candidates.first[:test_number], "Meta's +1 555 Test Number should be flagged"
+      refute candidates.last[:test_number]
+      assert_equal "Signup WABA", candidates.last[:waba_name]
+    end
+  end
+
+  test "uses the only number on the WABA the popup reported" do
+    stub_request(:get, /graph.facebook.com.*debug_token/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: {
+        data: { granular_scopes: [ { scope: "whatsapp_business_management", target_ids: [ "OTHERWABA", FAKE_WABA_ID ] } ] }
+      }.to_json)
+    stub_request(:get, /graph.facebook.com.*OTHERWABA/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                 body: { data: [ { id: "OTHERPN" } ] }.to_json)
+    stub_request(:get, /graph.facebook.com.*#{FAKE_WABA_ID}\/phone_numbers/)
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                 body: { data: [ { id: FAKE_PN_ID } ] }.to_json)
+
+    result = Messaging::EmbeddedSignup.call(
+      user: @user, organization: @org, code: FAKE_CODE, waba_id: FAKE_WABA_ID, phone_number_id: ""
+    )
+
+    assert result.success?, "Expected success but got: #{result.message}"
+    assert_equal FAKE_PN_ID, result.data.external_number_id
+  end
+
   test "fails clearly when no phone number can be found" do
     stub_request(:get, /graph.facebook.com.*debug_token/)
       .to_return(status: 200, headers: { "Content-Type" => "application/json" },

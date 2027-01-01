@@ -17,6 +17,8 @@ module Messaging
         process_message
       when Providers::BaseWebhookParser::ParsedStatus
         process_status
+      when Providers::MetaWhatsapp::WebhookParser::ParsedTemplateUpdate
+        process_template_update
       else
         @event.update!(status: :ignored, error_message: "Unknown parsed item type: #{@parsed.class}")
       end
@@ -34,6 +36,7 @@ module Messaging
         messaging_account: account,
         contact_phone_number: @parsed.from_phone
       )
+      new_conversation = conversation.previously_new_record?
 
       resolved_type = supported_type(@parsed.type)
       is_new        = false
@@ -65,6 +68,7 @@ module Messaging
       end
 
       update_conversation_meta(conversation, message, @parsed.contact_name)
+      Conversations::AutoAssign.call(conversation) if new_conversation && conversation.assigned_user_id.nil?
       Messaging::FetchContactProfileJob.perform_later(conversation.id) if conversation.contact_profile_stale?
 
       @event.update!(status: :processed, processed_at: Time.current)
@@ -151,6 +155,7 @@ module Messaging
       attrs[:last_inbound_at]  = message.created_at
       attrs[:unread_count]     = conversation.unread_count + 1
       conversation.update!(attrs)
+      conversation.reopen_for_inbound!
     end
 
     def status_event_name(status)
@@ -160,6 +165,73 @@ module Messaging
       when "read"      then "message.read"
       when "failed"    then "message.failed"
       end
+    end
+
+    # ── Template lifecycle updates from Meta ────────────────────────────────
+
+    STATUS_MAP = {
+      "APPROVED"         => "approved",
+      "PENDING"          => "pending",
+      "REJECTED"         => "rejected",
+      "PAUSED"           => "paused",
+      "DISABLED"         => "disabled",
+      "IN_APPEAL"        => "in_appeal",
+      "LIMIT_EXCEEDED"   => "limit_exceeded",
+      "PENDING_DELETION" => "pending_deletion",
+      "DELETED"          => "deleted"
+    }.freeze
+
+    def process_template_update
+      tmpl = find_template_from_update
+      unless tmpl
+        @event.update!(status: :ignored, error_message: "Template not found for update: id=#{@parsed.template_id} name=#{@parsed.template_name}")
+        return
+      end
+
+      attrs = {}
+
+      case @parsed.event
+      when :status
+        new_status = STATUS_MAP[@parsed.status] || @parsed.status&.downcase
+        attrs[:status]           = new_status if new_status.present?
+        attrs[:rejection_reason] = @parsed.rejection_reason if @parsed.rejection_reason.present?
+        attrs[:approved_at]      = Time.current if new_status == "approved"
+      when :quality
+        attrs[:quality_score] = @parsed.quality_score if @parsed.quality_score.present?
+      when :category
+        attrs[:previous_category] = @parsed.previous_category if @parsed.previous_category.present?
+        attrs[:category]          = @parsed.new_category      if @parsed.new_category.present?
+      when :components
+        attrs[:components] = @parsed.components if @parsed.components.present?
+      end
+
+      tmpl.update!(attrs) if attrs.any?
+
+      @event.update!(status: :processed, processed_at: Time.current)
+
+      # A template Meta stops allowing pauses (not cancels) its broadcasts, so
+      # they can resume from where they stopped once it is approved again.
+      if tmpl.status.present? && !tmpl.approved? && tmpl.id.present?
+        Broadcast.where(message_template_id: tmpl.id, status: %w[scheduled running]).find_each do |bc|
+          bc.pause!("Template is #{tmpl.status} at Meta")
+          Rails.logger.warn("[ProcessInboundEvent] Paused broadcast #{bc.id} because template #{tmpl.id} is #{tmpl.status}")
+        end
+      end
+
+      Messaging::Events::Publish.call("template.updated", tmpl)
+    end
+
+    def find_template_from_update
+      scope = MessageTemplate
+      if @parsed.template_id.present?
+        tmpl = scope.find_by(provider_id: @parsed.template_id)
+        return tmpl if tmpl
+      end
+      # Fallback: match by name on account (best-effort; may be nil)
+      scope.joins(:messaging_account)
+           .where(message_templates: { name: @parsed.template_name })
+           .order(created_at: :desc)
+           .first
     end
   end
 end

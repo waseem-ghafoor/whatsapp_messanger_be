@@ -62,6 +62,10 @@ Rails.application.routes.draw do
         collection do
           get  "embedded_signup/config", to: "whatsapp_accounts/embedded_signup#signup_config"
           post "embedded_signup",        to: "whatsapp_accounts/embedded_signup#create"
+          post "embedded_signup/numbers", to: "whatsapp_accounts/embedded_signup#numbers"
+          post "embedded_signup/phone_numbers", to: "whatsapp_accounts/embedded_signup#add_number"
+          post "embedded_signup/phone_numbers/:phone_number_id/request_code", to: "whatsapp_accounts/embedded_signup#request_code"
+          post "embedded_signup/phone_numbers/:phone_number_id/verify", to: "whatsapp_accounts/embedded_signup#verify_number"
         end
       end
 
@@ -111,14 +115,31 @@ Rails.application.routes.draw do
 
       resources :contacts,          only: %i[index show create update destroy]
       resources :labels,            only: %i[index show create update destroy]
+      resources :teams,             only: %i[index show create update destroy]
       resources :canned_responses,  only: %i[index show create update destroy]
       resources :routing_rules,     only: %i[index show create update destroy]
       resources :sla_policies,      only: %i[index show create update destroy]
-      resources :message_templates, only: %i[index show create update destroy]
+      resources :message_templates, only: %i[index show create update destroy] do
+        collection do
+          post :sync
+          post :media         # upload header media → returns handle
+        end
+        member do
+          post :submit        # draft/rejected → pending (Meta call)
+          post :duplicate
+          post :preview       # render with variable values
+        end
+      end
       resources :broadcasts,        only: %i[index show create update destroy] do
+        collection do
+          post :audience_preview  # count opted-in contacts for an audience
+        end
         member do
           post :launch
+          post :pause
+          post :resume
           post :cancel
+          post :preview           # render the template for one recipient
         end
       end
 
@@ -176,6 +197,7 @@ Rails.application.routes.draw do
       end
 
       resources :messages,          only: %i[create show]
+      resources :message_templates, only: %i[index show]
       resources :conversations,     only: %i[index show] do
         resources :messages, only: %i[index], controller: "conversations/messages"
       end

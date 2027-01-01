@@ -5,14 +5,16 @@ module Messaging
   module Providers
     module MetaWhatsapp
       class Client
-        CONNECT_TIMEOUT = 5
-        READ_TIMEOUT    = 10
+        CONNECT_TIMEOUT     = 5
+        READ_TIMEOUT        = 10
         UPLOAD_READ_TIMEOUT = 60
 
         def initialize(credentials)
           @creds = credentials
           @base  = URI("https://graph.facebook.com/#{api_version}")
         end
+
+        # ── Messaging ──────────────────────────────────────────────────────────
 
         def send_text(to:, body:)
           payload = {
@@ -39,12 +41,10 @@ module Messaging
           Array(resp["data"]).first&.dig("profile_picture_url")
         end
 
-        # Fetch metadata (url, mime_type, file_size) for an uploaded media id.
         def fetch_media_metadata(media_id)
           get("/#{media_id}", fields: "url,mime_type,sha256,file_size,messaging_product")
         end
 
-        # Download raw bytes from a Meta media URL (requires auth header).
         def download_media_bytes(url)
           uri = URI(url)
           req = Net::HTTP::Get.new(uri)
@@ -65,7 +65,7 @@ module Messaging
           raise Messaging::TransientError, "Meta media download connection reset"
         end
 
-        # Upload a local file to Meta; returns { "id" => media_id }.
+        # Upload a local file to Meta for a *conversation* message; returns { "id" => media_id }.
         def upload_media(io:, filename:, content_type:)
           uri = URI("#{@base}/#{@creds.phone_number_id}/media")
           req = Net::HTTP::Post.new(uri)
@@ -82,13 +82,12 @@ module Messaging
           perform(uri, req, read_timeout: UPLOAD_READ_TIMEOUT)
         end
 
-        # Send a media message (image, video, document, audio) by URL or media id.
         def send_media(to:, type:, url: nil, media_id: nil, caption: nil, filename: nil)
           media_payload = {}
-          media_payload["id"]   = media_id if media_id
-          media_payload["link"] = url       if url && !media_id
-          media_payload["caption"]  = caption  if caption.present?
-          media_payload["filename"] = filename if filename.present? && type.to_s == "document"
+          media_payload["id"]       = media_id if media_id
+          media_payload["link"]     = url       if url && !media_id
+          media_payload["caption"]  = caption   if caption.present?
+          media_payload["filename"] = filename  if filename.present? && type.to_s == "document"
 
           payload = {
             messaging_product: "whatsapp",
@@ -100,7 +99,6 @@ module Messaging
           post("/#{@creds.phone_number_id}/messages", payload)
         end
 
-        # Send a template message.
         def send_template(to:, name:, language:, components: [])
           payload = {
             messaging_product: "whatsapp",
@@ -116,7 +114,6 @@ module Messaging
           post("/#{@creds.phone_number_id}/messages", payload)
         end
 
-        # Send an interactive message (buttons or list).
         def send_interactive(to:, interactive:)
           payload = {
             messaging_product: "whatsapp",
@@ -128,13 +125,81 @@ module Messaging
           post("/#{@creds.phone_number_id}/messages", payload)
         end
 
+        # ── Template management ────────────────────────────────────────────────
+
+        # Create a new message template in the WABA.
+        # Returns { "id" => provider_id, "status" => "PENDING", "category" => "..." }
+        def create_template(waba_id, payload)
+          post("/#{waba_id}/message_templates", payload)
+        end
+
+        # Edit an existing approved/rejected template (Meta limits: 1/24 h, 10/30 days).
+        # Returns { "success" => true }
+        def edit_template(template_id, payload)
+          post("/#{template_id}", payload)
+        end
+
+        # List templates for a WABA; supports pagination via cursor.
+        # Returns { "data" => [...], "paging" => { "cursors" => {...}, "next" => ... } }
+        def list_templates(waba_id, after: nil, limit: 100)
+          params = { limit: limit, fields: "id,name,language,status,category,sub_category,components,quality_score,rejection_reason,previous_category,parameter_format" }
+          params[:after] = after if after.present?
+          get("/#{waba_id}/message_templates", **params)
+        end
+
+        # Delete a template by name (all languages). Optionally scoped to hsm_id.
+        # Meta returns { "success" => true }
+        def delete_template(waba_id, name:, hsm_id: nil)
+          params = { name: name }
+          params[:hsm_id] = hsm_id if hsm_id.present?
+          uri = URI("#{@base}/#{waba_id}/message_templates")
+          uri.query = URI.encode_www_form(params)
+
+          req = Net::HTTP::Delete.new(uri)
+          req["Authorization"] = "Bearer #{@creds.access_token}"
+          req["Accept"]        = "application/json"
+          perform(uri, req)
+        end
+
+        # Upload template header media via Meta's Resumable Upload API.
+        # Supported: image (jpg/png ≤5 MB), video (mp4 ≤16 MB), document (pdf ≤100 MB).
+        # Returns { "h" => header_handle } — use the handle in component examples only.
+        def upload_template_media(app_id:, io:, filename:, content_type:, file_length:)
+          # Step 1 — start upload session
+          session_resp = post(
+            "/#{app_id}/uploads",
+            {
+              file_name:   filename,
+              file_length: file_length,
+              file_type:   content_type,
+              access_token: @creds.access_token
+            }
+          )
+          upload_session_id = session_resp["id"]
+          raise Messaging::PermanentError, "Meta upload session creation failed" unless upload_session_id.present?
+
+          # Step 2 — upload bytes
+          uri = URI("https://graph.facebook.com/#{api_version}/#{upload_session_id}")
+          req = Net::HTTP::Post.new(uri)
+          req["Authorization"]  = "OAuth #{@creds.access_token}"
+          req["Content-Type"]   = content_type
+          req["file_offset"]    = "0"
+          req.body = io.read
+
+          result = perform(uri, req, read_timeout: UPLOAD_READ_TIMEOUT)
+          handle = result["h"]
+          raise Messaging::PermanentError, "Meta upload did not return a handle" unless handle.present?
+
+          handle
+        end
+
         private
 
         def api_version
           ENV.fetch("META_GRAPH_API_VERSION")
         end
 
-        def get(path, query_params = {})
+        def get(path, **query_params)
           uri = URI("#{@base}#{path}")
           uri.query = URI.encode_www_form(query_params) if query_params.any?
 
@@ -156,7 +221,7 @@ module Messaging
 
         def perform(uri, req, read_timeout: READ_TIMEOUT)
           http = Net::HTTP.new(uri.host, uri.port)
-          http.use_ssl     = true
+          http.use_ssl      = true
           http.open_timeout = CONNECT_TIMEOUT
           http.read_timeout = read_timeout
 
@@ -183,7 +248,6 @@ module Messaging
         def raise_error_from(body, http_code)
           err   = body.dig("error") || {}
           code  = err["code"].to_i
-          sub   = err["error_subcode"].to_i
           msg   = err["message"].to_s
           trace = err["fbtrace_id"].to_s
 
@@ -196,6 +260,10 @@ module Messaging
             raise Messaging::InvalidRecipientError, detail
           when code == 4 || code == 80_007 || code == 613
             raise Messaging::RateLimitedError, detail
+          when code == 2_388_023
+            raise Messaging::PermanentError, "Template name '#{msg}' is blocked for 30 days after deletion. #{detail}"
+          when code == 2_388_024
+            raise Messaging::PermanentError, "Duplicate template content rejected by Meta. #{detail}"
           when http_code.to_i >= 500
             raise Messaging::TransientError, detail
           else

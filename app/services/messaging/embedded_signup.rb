@@ -42,13 +42,11 @@ module Messaging
       token_expires_at = expires_in.present? ? Time.current + expires_in.to_i.seconds : nil
 
       # The browser normally reports waba_id / phone_number_id from the signup
-      # popup; if it couldn't, look them up from what the token was granted.
-      discover_ids(access_token) if @waba_id.blank? || @phone_number_id.blank?
+      # popup; if it couldn't, use the only number the token was granted, and
+      # never guess between several (the customer picks one in the app).
       if @waba_id.blank? || @phone_number_id.blank?
-        return Messaging::Result.failure(
-          code:    "SIGNUP_INCOMPLETE",
-          message: "Could not find a WhatsApp phone number on the account you connected. Finish adding a number in the Meta popup and try again."
-        )
+        unresolved = resolve_ids(access_token)
+        return unresolved if unresolved
       end
 
       existing = MessagingAccount.find_by(provider: "meta_whatsapp", external_number_id: @phone_number_id)
@@ -128,35 +126,30 @@ module Messaging
       }.to_json
     end
 
-    # Find the WABA the customer shared via the token's granular scopes, then
-    # its first phone number. Best-effort: leaves ids blank on any failure.
-    def discover_ids(access_token)
-      if @waba_id.blank?
-        debug = graph_get("/debug_token", { input_token: access_token },
-                          "#{ENV.fetch('META_APP_ID')}|#{ENV.fetch('META_APP_SECRET')}")
-        scopes = Array(debug.dig("data", "granular_scopes"))
-        waba_scope = scopes.find { |s| s["scope"] == "whatsapp_business_management" } ||
-                     scopes.find { |s| s["scope"] == "whatsapp_business_messaging" }
-        @waba_id = Array(waba_scope&.dig("target_ids")).first.to_s
-        Rails.logger.warn("[EmbeddedSignup] debug_token error=#{debug['error'].inspect} granular_scopes=#{scopes.inspect}") if @waba_id.blank?
+    # Fills in missing ids from the numbers the token was granted. Returns a
+    # failure Result when there is no number, or more than one to choose from.
+    def resolve_ids(access_token)
+      candidates = Numbers.call(access_token: access_token)
+      candidates = candidates.select { |c| c[:waba_id] == @waba_id } if @waba_id.present?
+      candidates = candidates.select { |c| c[:phone_number_id] == @phone_number_id } if @phone_number_id.present?
+
+      case candidates.size
+      when 0
+        Messaging::Result.failure(
+          code:    "SIGNUP_INCOMPLETE",
+          message: "Could not find a WhatsApp phone number on the account you connected. Finish adding a number in the Meta popup and try again."
+        )
+      when 1
+        @waba_id         = candidates.first[:waba_id]
+        @phone_number_id = candidates.first[:phone_number_id]
+        nil
+      else
+        Messaging::Result.failure(
+          code:    "CHOOSE_NUMBER",
+          message: "Your Facebook account has more than one WhatsApp number. Choose which one to connect.",
+          details: { candidates: candidates }
+        )
       end
-      return if @waba_id.blank? || @phone_number_id.present?
-
-      numbers = graph_get("/#{@waba_id}/phone_numbers", {}, access_token)
-      @phone_number_id = Array(numbers["data"]).first&.dig("id").to_s
-      Rails.logger.warn("[EmbeddedSignup] no phone numbers on WABA #{@waba_id}: #{numbers.inspect}") if @phone_number_id.blank?
-    rescue StandardError => e
-      Rails.logger.warn("[EmbeddedSignup] id discovery raised #{e.class}: #{e.message}")
-      nil
-    end
-
-    def graph_get(path, query, token)
-      uri = URI("#{GRAPH_BASE}/#{api_version}#{path}")
-      uri.query = URI.encode_www_form(query) if query.any?
-      req = Net::HTTP::Get.new(uri)
-      req["Authorization"] = "Bearer #{token}"
-      req["Accept"]        = "application/json"
-      JSON.parse(perform_http(uri, req).body)
     end
 
     # Short-lived user token from the popup -> long-lived (~60 day) token.

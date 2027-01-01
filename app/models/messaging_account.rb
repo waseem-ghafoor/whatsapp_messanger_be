@@ -26,12 +26,30 @@ class MessagingAccount < ApplicationRecord
   scope :facebook_messenger,  -> { where(channel: "facebook_messenger") }
   scope :instagram,           -> { where(channel: "instagram") }
 
+  # Names given when the user didn't choose one. An account still carrying
+  # one of these is renamed after the provider reports who it is.
+  PLACEHOLDER_NAMES = [ "WhatsApp Account", "Messenger Account", "Instagram Account", "Account" ].freeze
+
+  def placeholder_name?
+    name.blank? || PLACEHOLDER_NAMES.include?(name)
+  end
+
   def adapter
     Messaging::Registry.for(provider).tap { |a| a.account = self }
   end
 
   def sendable?
     connected? && credentials.present?
+  end
+
+  # Build a typed credentials object for the provider (e.g. Meta's access_token etc.)
+  def credentials_object
+    case provider
+    when "meta_whatsapp"
+      Messaging::Providers::MetaWhatsapp::Credentials.from_json(credentials)
+    else
+      raise "credentials_object not supported for provider: #{provider}"
+    end
   end
 
   # The connected account's own profile picture, copied from Meta by
