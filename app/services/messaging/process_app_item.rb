@@ -43,9 +43,7 @@ module Messaging
     end
 
     def find_conversation(account)
-      conversation = Conversation.find_or_create_by!(
-        messaging_account: account, contact_phone_number: @parsed.contact_phone
-      )
+      conversation = Conversation.for_contact!(account, @parsed.contact_phone)
       name = account.app_contact_names[@parsed.contact_phone]
       conversation.update!(contact_name: name) if conversation.contact_name.blank? && name.present?
       conversation
@@ -112,8 +110,8 @@ module Messaging
       end
 
       named = @parsed.contacts.select { |c| c[:name].present? }.to_h { |c| [ c[:phone], c[:name] ] }
-      account.conversations.where(contact_phone_number: named.keys, contact_name: [ nil, "" ]).find_each do |conversation|
-        conversation.update!(contact_name: named[conversation.contact_phone_number])
+      account.conversations.where(contact_phone_number: named.keys.flat_map { |n| [ n, "+#{n}" ] }, contact_name: [ nil, "" ]).find_each do |conversation|
+        conversation.update!(contact_name: named[conversation.contact_phone_number.delete_prefix("+")])
       end
 
       @event.update!(messaging_account: account, status: :processed, processed_at: Time.current)

@@ -36,10 +36,7 @@ module Messaging
 
       @event.update!(messaging_account: account)
 
-      conversation = Conversation.find_or_create_by!(
-        messaging_account: account,
-        contact_phone_number: @parsed.from_phone
-      )
+      conversation = Conversation.for_contact!(account, @parsed.from_phone)
       new_conversation = conversation.previously_new_record?
 
       resolved_type = supported_type(@parsed.type)

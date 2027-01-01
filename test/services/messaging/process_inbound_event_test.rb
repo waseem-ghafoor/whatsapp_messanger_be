@@ -33,8 +33,15 @@ module Messaging
     test "sets contact_name on conversation from contacts block" do
       parsed = Parser.call(inbound_text_payload).first
       ProcessInboundEvent.call(@event, parsed)
-      conv = Conversation.find_by(messaging_account: @account, contact_phone_number: "923009999999")
+      conv = Conversation.for_contact(@account, "923009999999")
       assert_equal "Test Contact", conv.contact_name
+    end
+
+    test "a reply joins the conversation we started with a plus sign number" do
+      started = Conversation.for_contact!(@account, "+923009999999")
+      ProcessInboundEvent.call(@event, Parser.call(inbound_text_payload).first)
+      assert_equal started, Message.find_by!(external_id: "wamid.inbound001").conversation
+      assert_not_nil started.reload.last_inbound_at
     end
 
     test "idempotent: posting same payload five times yields one message" do

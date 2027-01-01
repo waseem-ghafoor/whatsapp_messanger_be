@@ -77,10 +77,7 @@ module Messaging
 
       # 24-hour service window check (templates are exempt)
       unless @type == "template"
-        conversation = Conversation.find_by(
-          messaging_account: @account,
-          contact_phone_number: normalized
-        )
+        conversation = Conversation.for_contact(@account, normalized)
         if outside_service_window?(conversation)
           return Messaging::Result.failure(
             code: "OUTSIDE_SERVICE_WINDOW",
@@ -95,10 +92,7 @@ module Messaging
         return Messaging::Result.failure(code: "MEDIA_CONVERSION_FAILED", message: e.message)
       end
 
-      conversation = Conversation.find_or_create_by!(
-        messaging_account: @account,
-        contact_phone_number: normalized
-      )
+      conversation = Conversation.for_contact!(@account, normalized)
 
       message = build_message(conversation, normalized)
 

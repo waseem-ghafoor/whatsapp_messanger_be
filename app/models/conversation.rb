@@ -55,6 +55,21 @@ class Conversation < ApplicationRecord
     joins(:labelings).where(labelings: { label_id: label_id })
   }
 
+  # The conversation with a contact. WhatsApp webhooks give phone numbers
+  # without the "+" that sending uses, so both spellings are the same contact.
+  # If both exist, the one the customer last wrote in wins.
+  def self.for_contact(account, contact_id)
+    ids = [ contact_id.to_s ]
+    ids = [ ids.first.delete_prefix("+"), "+#{ids.first.delete_prefix('+')}" ] if account.whatsapp?
+    where(messaging_account: account, contact_phone_number: ids)
+      .order(Arel.sql("last_inbound_at DESC NULLS LAST"), :created_at).first
+  end
+
+  def self.for_contact!(account, contact_id)
+    for_contact(account, contact_id) ||
+      find_or_create_by!(messaging_account: account, contact_phone_number: contact_id)
+  end
+
   # Channels whose webhooks carry only an opaque id; the profile is looked up.
   PROFILE_LOOKUP_PROVIDERS = %w[meta_messenger meta_instagram].freeze
   PROFILE_TTL = 24.hours # Meta's profile_pic URLs are signed and expire.

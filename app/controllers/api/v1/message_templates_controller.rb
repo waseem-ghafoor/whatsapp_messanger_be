@@ -3,6 +3,10 @@ module Api
     class MessageTemplatesController < Api::V1::BaseController
       before_action :set_template, only: %i[show update destroy submit duplicate preview]
 
+      rescue_from ActiveRecord::RecordNotUnique do
+        render_error(message: "This account already has a template with this name and language. Choose another name.")
+      end
+
       # GET /api/v1/message_templates
       def index
         templates = policy_scope(MessageTemplate).for_org(current_organization)
@@ -44,7 +48,7 @@ module Api
 
         if @template.approved? && @template.changed?
           result = Templates::EditAtMeta.call(@template)
-          return render_error(result.error, :unprocessable_entity) unless result.success?
+          return render_error(message: result.error) unless result.success?
         else
           @template.save!
         end
@@ -55,7 +59,7 @@ module Api
       # DELETE /api/v1/message_templates/:id
       def destroy
         result = Templates::DeleteAtMeta.call(@template)
-        return render_error(result.error, :unprocessable_entity) unless result.success?
+        return render_error(message: result.error) unless result.success?
 
         render_success(data: { id: @template.id })
       end
@@ -68,7 +72,7 @@ module Api
         if result.success?
           render_success(data: serialize(result.template))
         else
-          render_error(result.error, :unprocessable_entity)
+          render_error(message: result.error)
         end
       end
 
@@ -125,7 +129,7 @@ module Api
         authorize MessageTemplate.new(organization: current_organization), :create?
 
         uploaded = params[:file]
-        return render_error("No file provided", :bad_request) unless uploaded.present?
+        return render_error(message: "No file provided", status: :bad_request) unless uploaded.present?
 
         account = policy_scope(MessagingAccount)
                     .find(params[:messaging_account_id])
@@ -143,7 +147,7 @@ module Api
 
         render_success(data: { handle: handle })
       rescue Messaging::Error => e
-        render_error("Media upload failed: #{e.message}", :unprocessable_entity)
+        render_error(message: "Media upload failed: #{e.message}")
       end
 
       private
@@ -154,11 +158,16 @@ module Api
       end
 
       def template_params
-        params.require(:message_template).permit(
-          :name, :language, :category, :messaging_account_id,
-          :parameter_format, :sub_category,
-          components: {}
-        )
+        template  = params.require(:message_template)
+        permitted = template.permit(:name, :language, :category, :messaging_account_id, :parameter_format, :sub_category)
+        # A list of free-form objects (Meta's format), which `permit` can't
+        # describe: `components: {}` silently drops a list. Templates::Validate
+        # checks the content before it goes to Meta.
+        if template[:components].is_a?(Array)
+          permitted[:components] = template[:components].grep(ActionController::Parameters).map { |c| c.to_unsafe_h }
+          permitted.permit!
+        end
+        permitted
       end
 
       def serialize(tmpl)

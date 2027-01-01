@@ -52,6 +52,18 @@ class Messaging::SendMessageTest < ActiveSupport::TestCase
     end
   end
 
+  test "can reply to a contact whose webhook number has no plus sign" do
+    conversation = Conversation.create!(messaging_account: @account, contact_phone_number: "923226451585",
+                                        last_inbound_at: 2.minutes.ago)
+
+    assert_no_difference "Conversation.count" do
+      result = Messaging::SendMessage.call(account: @account, to: conversation.contact_phone_number, body: "Hello")
+      assert result.success?, result.message
+      assert_equal conversation, result.data.conversation
+      assert_equal "+923226451585", result.data.to_phone_number
+    end
+  end
+
   test "attaches the converted audio, not the browser recording" do
     converted = Tempfile.new([ "voice", ".ogg" ], binmode: true)
     converted.write("OggS converted"); converted.rewind
