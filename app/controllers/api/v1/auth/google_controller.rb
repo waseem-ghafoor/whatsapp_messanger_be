@@ -52,7 +52,8 @@ module Api
             last_name: claims["family_name"],
             # Random and never shown — Google is how this account signs in
             # (devise requires some password to be set).
-            password: SecureRandom.base58(32)
+            password: SecureRandom.base58(32),
+            personal_organization_required: true
           )
         end
       end

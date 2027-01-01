@@ -19,6 +19,7 @@ module Api
       def build_resource
         super
         @resource.email_confirmation_required = true
+        @resource.personal_organization_required = true
       end
     end
   end

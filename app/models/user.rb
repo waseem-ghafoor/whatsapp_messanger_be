@@ -31,6 +31,13 @@ class User < ApplicationRecord
 
   before_create :skip_confirmation!, unless: :email_confirmation_required, prepend: true
 
+  # Set by the public sign-ups (email and Google): gives the new user an
+  # organization they own, in the same transaction. Without one nothing in
+  # the app works, since every record belongs to an organization.
+  attr_accessor :personal_organization_required
+
+  after_create :create_personal_organization!, if: :personal_organization_required
+
   has_one_attached :avatar
 
   has_many :memberships,    dependent: :destroy
@@ -45,6 +52,11 @@ class User < ApplicationRecord
   def as_json(options = {})
     super.except("confirmation_resend_count", "reset_password_send_count", "reset_password_cycle_started_at")
          .merge("name" => full_name, "confirmed" => confirmed?)
+  end
+
+  def create_personal_organization!
+    organization = Organization.create!(name: "Personal — #{full_name.presence || email}")
+    memberships.create!(organization: organization, role: "owner")
   end
 
   def resends_remaining
